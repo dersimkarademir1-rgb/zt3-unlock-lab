@@ -370,3 +370,80 @@ button:not(:disabled) { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+:root {
+  --blue: #b7f35c;
+  --blue-bright: #c9ff70;
+  --blue-dim: #26351a;
+}
+.brand-mark { color: #c5ff69; background: linear-gradient(145deg, #25351b, #172116); border-color: #3b5425; box-shadow: 0 5px 20px #a0e94618; }
+.brand-copy b { color: #bdf568; }
+.nav-item.active { color: #c0f66d; background: #192319; border-color: #2b3c23; box-shadow: inset 2px 0 #b8ef5f; }
+.nav-count { color: #b9ed63; }
+.button-primary { background: #a9e44e; border-color: #b8f261; color: #10150b; box-shadow: 0 5px 20px #a8e44e20; }
+.button-primary:hover:not(:disabled) { background: #c0fa68; }
+.button-secondary:hover:not(:disabled) { border-color: #718e45; }
+.bluetooth-orb { color: #c1f56a; border-color: #465e2d; background: #1d2b18; }
+.unit-icon, .form-icon { color: #c0f56a; background: #1e2b18; border-color: #3a4d28; }
+.capability-supported { color: #c1f56d; background: #202b18; }
+.online-indicator, .updated-dot { background: #bdff51; box-shadow: 0 0 8px #bdff5166; }
+.hero-kicker { color: #badc91; }
+.kicker-line { background: #b9f45e; }
+.hero-copy h1 span { color: #c0f26c; }
+.hero-free svg, .connection-foot svg { color: #b9f45e; }
+.free-chip { color: #c0db9d; border-color: #35452a; background: #171f14; }
+.free-chip svg { color: #c0f56a; }
+.avatar, .welcome-avatar { color: #d3ff9f; border-color: #465d2f; background: #24351b; }
+.text-button { color: #c0f56a; }
+.text-button:hover { color: #ddffaf; }
+.hero-panel { border-color: #2a3926; background: linear-gradient(105deg, #111a13 0%, #111a13 50%, #182318 100%); }
+.hero-panel::after, .art-glow { background: #8ebc3617; }
+.art-orbit { border-color: #86ad541c; }
+.safety-note { border-color: #33452a; background: #151d13; color: #baf064; }
+.safety-note b { color: #d6edbe; }
+.safety-note span { color: #9baa8f; }
+.bluetooth-orb-connected { color: #c7ff70; border-color: #5d803b; background: #24351a; box-shadow: 0 0 18px #a9e44e20; }
+.connected-device { display: flex; align-items: center; gap: 9px; border: 1px solid #354629; background: #151e13; border-radius: 6px; padding: 9px; margin: -4px 0 11px; }
+.connected-indicator { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #bdf15e; box-shadow: 0 0 9px #bdf15e7a; }
+.connected-device > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.connected-device b { color: #d8e9ca; font-size: 9px; overflow-wrap: anywhere; }
+.connected-device small { color: #8d9c81; font-size: 8px; }
+.diagnostic-copy .button-primary:disabled { opacity: .65; }
+
+.light-control-panel { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 22px; margin-top: 20px; }
+.light-status-visual { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #435b2a; border-radius: 50%; background: #202c17; color: #c2f66a; }
+.light-status-copy h2 { margin: 5px 0; color: #e2eadb; font: 600 18px "Space Grotesk", sans-serif; }
+.light-status-copy p { margin: 0; color: #94a18d; font-size: 10px; line-height: 1.6; max-width: 450px; }
+.light-buttons { display: flex; gap: 8px; }
+.light-buttons .button-primary:disabled { color: #858e7d; border-color: #394331; background: #252b21; box-shadow: none; opacity: .75; }
+.light-buttons .button-secondary:disabled { color: #858e7d; border-color: #353d31; background: #20251e; opacity: .75; }
+.light-unavailable { grid-column: 1/-1; display: flex; align-items: flex-start; gap: 8px; border-top: 1px solid #293524; padding-top: 13px; color: #acbc95; font-size: 9px; line-height: 1.5; }
+.light-unavailable svg { flex: 0 0 auto; color: #b7ed62; }
+
+.firmware-manager-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 13px; margin-top: 19px; align-items: start; }
+.detected-firmware-panel, .firmware-file-panel { padding: 18px; }
+.detected-firmware-panel > p, .firmware-file-panel > p { color: #8d9a85; font-size: 9px; line-height: 1.6; margin: 11px 0 15px; }
+.connected-tag { color: #c3f56a; border-color: #43582d; background: #1c2717; }
+.file-picker { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; margin: 13px 0 10px; border: 1px dashed #536b37; border-radius: 6px; color: #c9f57c; background: #182216; font-size: 10px; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+.file-picker:hover { background: #202e18; border-color: #a5d95a; }
+.file-picker input { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
+.selected-file { display: grid; gap: 4px; padding: 9px; border: 1px solid #34432a; background: #151d13; border-radius: 5px; }
+.selected-file b { color: #d4e5c4; font-size: 9px; overflow-wrap: anywhere; }
+.selected-file span { color: #92a184; font-size: 8px; }
+.update-blocked { display: flex; align-items: flex-start; gap: 9px; margin-top: 13px; padding: 10px; border: 1px solid #4b3b27; border-radius: 5px; background: #211b14; color: #e0b15e; }
+.update-blocked > svg { flex: 0 0 auto; margin-top: 1px; }
+.update-blocked > span { display: grid; gap: 4px; }
+.update-blocked b { color: #e2c99a; font-size: 9px; }
+.update-blocked small { color: #ad9c7d; font-size: 8px; line-height: 1.5; }
+
+@media (max-width: 620px) {
+  .light-control-panel { grid-template-columns: 43px 1fr; gap: 12px; padding: 15px; }
+  .light-status-visual { width: 42px; height: 42px; }
+  .light-status-visual svg { width: 21px; }
+  .light-status-copy h2 { font-size: 15px; }
+  .light-status-copy p { font-size: 9px; }
+  .light-buttons { grid-column: 1/-1; }
+  .light-buttons button { flex: 1; }
+  .firmware-manager-grid { grid-template-columns: 1fr; gap: 10px; }
+  .detected-firmware-panel, .firmware-file-panel { padding: 15px; }
+}

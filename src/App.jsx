@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
 import {
+  connectToZt3Candidate,
+  getBluetoothErrorMessage,
+  getBluetoothSupport,
+} from "./bluetooth/zt3Connection.js";
+import {
   Activity,
   AlertTriangle,
   ArrowRight,
@@ -12,8 +17,10 @@ import {
   Gauge,
   Home,
   Info,
+  Lightbulb,
   LockKeyhole,
   Menu,
+  FileUp,
   Search,
   Settings2,
   Shield,
@@ -43,6 +50,8 @@ const STATUS_OPTIONS = [
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", icon: Home },
   { id: "checker", label: "Firmware checker", icon: Search },
+  { id: "lights", label: "Light controls", icon: Lightbulb },
+  { id: "firmware-manager", label: "Firmware manager", icon: FileUp },
   { id: "diagnostics", label: "Diagnostics", icon: Activity },
 ];
 
@@ -90,6 +99,7 @@ function App() {
   const [bluetoothState, setBluetoothState] = useState("idle");
   const [bluetoothMessage, setBluetoothMessage] = useState("");
   const [bluetoothDevice, setBluetoothDevice] = useState(null);
+  const bluetoothSupport = getBluetoothSupport();
   const [profile, setProfile] = useState(() => readStorage("zt3-profile", { name: "" }));
   const [profileDraft, setProfileDraft] = useState(profile.name);
   const [savedProfile, setSavedProfile] = useState(false);
@@ -97,8 +107,7 @@ function App() {
     readStorage("zt3-compatibility", DEFAULT_COMPATIBILITY),
   );
   const [savedCompatibility, setSavedCompatibility] = useState(false);
-  const bluetoothAvailable =
-    typeof navigator !== "undefined" && "bluetooth" in navigator;
+  const bluetoothAvailable = bluetoothSupport.supported;
 
   useEffect(() => {
     if (!bluetoothDevice) return undefined;
@@ -122,44 +131,37 @@ function App() {
   async function connectBluetooth() {
     if (!bluetoothAvailable) {
       setBluetoothState("unsupported");
-      setBluetoothMessage(
-        "Web Bluetooth is not available in this browser. iPhone Safari does not support scooter connections; use the manual firmware checker instead.",
-      );
+      setBluetoothMessage(bluetoothSupport.message);
       return;
     }
 
     setBluetoothState("connecting");
     setBluetoothMessage("");
     try {
-      const device = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: "Ninebot" }],
-      });
-      if (!device.gatt) {
-        setBluetoothState("error");
-        setBluetoothMessage("This device does not expose a Bluetooth GATT connection.");
-        return;
-      }
-      await device.gatt.connect();
+      const device = await connectToZt3Candidate();
       setBluetoothDevice(device);
       setBluetoothState("connected");
       setBluetoothMessage(
-        `${device.name || "Ninebot device"} is connected. Firmware and diagnostics have not been read.`,
+        `${device.name || "Selected device"} is connected. The advertised name is not independent model verification; no scooter data has been read.`,
       );
     } catch (error) {
       if (error?.name === "NotFoundError") {
         setBluetoothState("idle");
-        setBluetoothMessage("No scooter was selected. No connection was made.");
+        setBluetoothMessage(getBluetoothErrorMessage(error));
       } else {
         setBluetoothState("error");
-        setBluetoothMessage(
-          error?.message || "Bluetooth connection failed. No scooter data was read.",
-        );
+        setBluetoothMessage(getBluetoothErrorMessage(error));
       }
     }
   }
 
   function disconnectBluetooth() {
-    if (bluetoothDevice?.gatt?.connected) bluetoothDevice.gatt.disconnect();
+    if (bluetoothDevice?.gatt?.connected) {
+      bluetoothDevice.gatt.disconnect();
+    } else {
+      setBluetoothState("idle");
+      setBluetoothDevice(null);
+    }
   }
 
   function runCheck(event) {
@@ -267,6 +269,7 @@ function App() {
               profile={profile}
               compatibility={compatibility}
               bluetoothAvailable={bluetoothAvailable}
+              bluetoothSupport={bluetoothSupport}
               bluetoothState={bluetoothState}
               bluetoothMessage={bluetoothMessage}
               connectBluetooth={connectBluetooth}
@@ -284,6 +287,12 @@ function App() {
               mcuStatus={mcuStatus}
               compatibility={compatibility}
             />
+          )}
+          {activePage === "lights" && (
+            <LightControls bluetoothState={bluetoothState} bluetoothDevice={bluetoothDevice} />
+          )}
+          {activePage === "firmware-manager" && (
+            <FirmwareManager bluetoothState={bluetoothState} bluetoothDevice={bluetoothDevice} />
           )}
           {activePage === "diagnostics" && (
             <Diagnostics
@@ -338,6 +347,7 @@ function Overview({
   profile,
   compatibility,
   bluetoothAvailable,
+  bluetoothSupport,
   bluetoothState,
   bluetoothMessage,
   connectBluetooth,
@@ -426,7 +436,7 @@ function Overview({
           </div>
           <div className="capability-list">
             <CapabilityRow icon={CheckCircle2} title="Version lookup" detail="Check reported VCU & MCU compatibility" status="supported" />
-            <CapabilityRow icon={Bluetooth} title="Bluetooth connection" detail={bluetoothAvailable ? "Browser connection only; no firmware read" : "Not supported in this browser"} status={bluetoothAvailable ? "supported" : "unavailable"} />
+            <CapabilityRow icon={Bluetooth} title="Bluetooth connection" detail={bluetoothAvailable ? "Connect to a ZT3-named device; data reads are not configured" : bluetoothSupport.message} status={bluetoothAvailable ? "supported" : "unavailable"} />
             <CapabilityRow icon={LockKeyhole} title="Firmware unlocking" detail="No supported method for current versions" status="restricted" />
             <CapabilityRow icon={Zap} title="Custom firmware install" detail="Not available for the ZT3 Pro today" status="unavailable" />
           </div>
@@ -435,10 +445,16 @@ function Overview({
         <section className="panel connection-panel">
           <div className="panel-heading">
             <div><div className="eyebrow">DEVICE CONNECTION</div><h2>Bluetooth link</h2></div>
-            <div className="bluetooth-orb"><Bluetooth size={19} /></div>
+            <div className={`bluetooth-orb ${bluetoothState === "connected" ? "bluetooth-orb-connected" : ""}`}><Bluetooth size={19} /></div>
           </div>
-          <p className="connection-desc">Connect to a nearby Ninebot device where your browser supports Web Bluetooth.</p>
+          <p className="connection-desc">{bluetoothAvailable ? "Connect to a nearby device advertising a ZT3 name. Device model is not authenticated." : bluetoothSupport.message}</p>
           {bluetoothMessage && <div className={`connection-message ${bluetoothState === "error" ? "message-error" : ""}`} role="status">{bluetoothMessage}</div>}
+          {bluetoothState === "connected" && bluetoothDevice && (
+            <div className="connected-device">
+              <span className="connected-indicator" />
+              <span><b>{bluetoothDevice.name || "Unnamed Bluetooth device"}</b><small>GATT connected · name is not verified identity</small></span>
+            </div>
+          )}
           {bluetoothState === "connected" ? (
             <button className="button-secondary full-width" onClick={disconnectBluetooth}><X size={15} /> Disconnect</button>
           ) : (
@@ -567,14 +583,14 @@ function Diagnostics({
       <SectionTitle
         eyebrow="DEVICE TOOLS"
         title="Diagnostics"
-        description="A transparent look at what this browser can and cannot inspect on your ZT3 Pro."
+        description="Live values appear only when a verified device protocol is available."
       />
       <section className="diagnostic-hero panel">
         <div className="diagnostic-visual"><div className="diagnostic-ring"><Bluetooth size={29} /></div><span className={connected ? "connected-led" : ""} /></div>
         <div className="diagnostic-copy">
           <div className="eyebrow">BLUETOOTH GATT</div>
-          <h2>{connected ? "Device connected" : bluetoothAvailable ? "Connection available" : "Not supported here"}</h2>
-          <p>{connected ? `Connected to ${bluetoothDevice?.name || "Ninebot device"}. This page has not read firmware, battery, or diagnostic data.` : bluetoothAvailable ? "Web Bluetooth can request a connection in supported browsers. This prototype does not query scooter services or retrieve diagnostic data." : "Web Bluetooth is not available in this browser. iPhone Safari is not currently supported; firmware versions can still be checked manually."}</p>
+          <h2>{connected ? "GATT connection active" : bluetoothAvailable ? "Connection available" : "Not supported here"}</h2>
+          <p>{connected ? `Browser-reported name: ${bluetoothDevice?.name || "Unavailable"}. The device name is not authenticated. Firmware, battery, and diagnostic values have not been read.` : bluetoothAvailable ? "Choose a nearby device advertising a ZT3 name. A successful GATT connection does not confirm the scooter model or expose diagnostic data." : "Web Bluetooth is unavailable in this browser. On iPhone, use Bluefy only if the installed version exposes Web Bluetooth; Safari does not provide this API."}</p>
           {bluetoothMessage && <div className={`connection-message ${bluetoothState === "error" ? "message-error" : ""}`} role="status">{bluetoothMessage}</div>}
           {connected ? (
             <button className="button-secondary" onClick={disconnectBluetooth}><X size={15} /> Disconnect</button>
@@ -586,13 +602,111 @@ function Diagnostics({
         </div>
       </section>
       <div className="diagnostic-grid">
-        <DiagnosticCard icon={Cpu} label="Firmware version" value="Not read" detail="Enter versions manually in the checker." />
+        <DiagnosticCard icon={Cpu} label="Firmware version" value="Not read" detail="VCU / MCU values remain manual checker input." />
         <DiagnosticCard icon={Activity} label="Scooter diagnostics" value="Not read" detail="No telemetry or error codes are collected." />
-        <DiagnosticCard icon={Shield} label="Firmware writes" value="Disabled" detail="This website cannot flash or modify firmware." />
+        <DiagnosticCard icon={Shield} label="Battery / controller" value="Not read" detail="No verified GATT characteristics are configured." />
       </div>
-      <div className="safety-note"><LockKeyhole size={17} /><div><b>Connection is not an unlock.</b><span>Bluetooth only establishes a browser-level connection. No firmware operation is performed or reported as successful.</span></div></div>
+      <div className="safety-note"><LockKeyhole size={17} /><div><b>Connection is not scooter control.</b><span>This app currently connects at GATT level only. It does not read or write characteristics, control lights, or update firmware.</span></div></div>
     </>
   );
+}
+
+function LightControls({ bluetoothState, bluetoothDevice }) {
+  const connected = bluetoothState === "connected" && Boolean(bluetoothDevice?.gatt?.connected);
+  return (
+    <>
+      <SectionTitle
+        eyebrow="SCOOTER CONTROLS"
+        title="Light controls"
+        description="No scooter light state is claimed unless a supported device response can be read."
+      />
+      <section className="panel light-control-panel">
+        <div className="light-status-visual"><Lightbulb size={26} /></div>
+        <div className="light-status-copy">
+          <div className="eyebrow">CURRENT LIGHT STATE</div>
+          <h2>Unknown</h2>
+          <p>{connected ? "A Bluetooth connection is active, but no verified ZT3 Pro light characteristic or command is configured." : "Connect to a device first. Light state still cannot be read until a verified ZT3 Pro Bluetooth protocol is available."}</p>
+        </div>
+        <div className="light-buttons">
+          <button type="button" className="button-primary" disabled aria-describedby="light-control-note"><Lightbulb size={16} /> ON</button>
+          <button type="button" className="button-secondary" disabled aria-describedby="light-control-note"><Lightbulb size={16} /> OFF</button>
+        </div>
+        <div id="light-control-note" className="light-unavailable"><Info size={15} /> Controls unavailable — no documented command or read-back characteristic. No Bluetooth write was sent.</div>
+      </section>
+      <div className="safety-note"><Shield size={17} /><div><b>Controls are intentionally disabled.</b><span>There is no verified official ZT3 Pro light-control specification in this project. The app will not guess a Bluetooth command or show an unconfirmed state.</span></div></div>
+    </>
+  );
+}
+
+function FirmwareManager({ bluetoothState, bluetoothDevice }) {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [fileError, setFileError] = useState("");
+  const connected = bluetoothState === "connected" && Boolean(bluetoothDevice?.gatt?.connected);
+
+  function selectFirmwareFile(event) {
+    const file = event.target.files?.[0] || null;
+    setSelectedFile(null);
+    setFileError("");
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".bin")) {
+      setFileError("Unsupported file extension. Only .bin files can be selected for local review.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0) {
+      setFileError("The selected file is empty.");
+      event.target.value = "";
+      return;
+    }
+
+    setSelectedFile(file);
+  }
+
+  return (
+    <>
+      <SectionTitle
+        eyebrow="FIRMWARE MANAGEMENT"
+        title="Firmware manager"
+        description="Check the information available without risking an unverified firmware write."
+      />
+      <div className="firmware-manager-grid">
+        <section className="panel detected-firmware-panel">
+          <div className="panel-heading"><div><div className="eyebrow">DEVICE INFORMATION</div><h2>Detected firmware</h2></div><span className={`local-tag ${connected ? "connected-tag" : ""}`}>{connected ? "CONNECTED" : "NOT CONNECTED"}</span></div>
+          <p>{connected ? `Connected device name: ${bluetoothDevice?.name || "Unavailable"}. Firmware and controller identifiers were not read.` : "Connect to a device to establish a GATT link. This app does not yet have verified firmware-reading characteristics."}</p>
+          <div className="known-row"><span>VCU</span><b>Not read</b><StatusPill status="unavailable">Unavailable</StatusPill></div>
+          <div className="known-row"><span>MCU</span><b>Not read</b><StatusPill status="unavailable">Unavailable</StatusPill></div>
+          <div className="known-row"><span>Controller ID</span><b>Not read</b><StatusPill status="unavailable">Unavailable</StatusPill></div>
+        </section>
+        <section className="panel firmware-file-panel">
+          <div className="eyebrow">LOCAL FILE REVIEW</div>
+          <h2>Select a firmware file</h2>
+          <p>The file stays in your browser. The .bin extension and non-empty size are checked; cryptographic authenticity and ZT3 compatibility cannot be verified.</p>
+          <label className="file-picker">
+            <FileUp size={18} />
+            <span>Choose .bin file</span>
+            <input type="file" accept=".bin,application/octet-stream" onChange={selectFirmwareFile} />
+          </label>
+          {fileError && <div className="connection-message message-error" role="alert">{fileError}</div>}
+          {selectedFile && (
+            <div className="selected-file">
+              <b>{selectedFile.name}</b>
+              <span>{formatFileSize(selectedFile.size)} · Extension recognized, contents unverified</span>
+            </div>
+          )}
+          <div className="update-blocked"><LockKeyhole size={16} /><span><b>Firmware updates unavailable</b><small>No verified official ZT3 Pro update package, compatibility manifest, or safe updater is configured. No update or progress operation will start.</small></span></div>
+        </section>
+      </div>
+      <div className="safety-note"><AlertTriangle size={17} /><div><b>Do not install unverified firmware.</b><span>Version compatibility shown elsewhere is community reference data, not an update authorization. This page never writes a selected file to a scooter.</span></div></div>
+    </>
+  );
+}
+
+function formatFileSize(size) {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function DiagnosticCard({ icon: Icon, label, value, detail }) {
