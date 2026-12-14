@@ -447,3 +447,210 @@ button:not(:disabled) { cursor: pointer; }
   .firmware-manager-grid { grid-template-columns: 1fr; gap: 10px; }
   .detected-firmware-panel, .firmware-file-panel { padding: 15px; }
 }
+
+.disclaimer-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 78% 12%, #1a301b 0, transparent 24rem),
+    radial-gradient(circle at 12% 88%, #201a12 0, transparent 22rem),
+    #080b09;
+}
+.disclaimer-card {
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border: 1px solid #29342b;
+  border-radius: 12px;
+  background: rgba(14, 18, 15, .96);
+  box-shadow: 0 24px 80px #0009;
+  padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #3e4d35 #111611;
+}
+.disclaimer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #252d26;
+}
+.disclaimer-brand { display: flex; align-items: center; gap: 10px; }
+.disclaimer-mark { width: 38px; height: 38px; }
+.disclaimer-warning-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #553a20;
+  border-radius: 20px;
+  background: #291d13;
+  color: #efb768;
+  padding: 7px 9px;
+  font: 8px "DM Mono", ui-monospace, monospace;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.disclaimer-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 20px;
+}
+.warning-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid #65401f;
+  border-radius: 10px;
+  background: #342217;
+  color: #f4a94e;
+}
+.disclaimer-heading > div:last-child { display: grid; gap: 5px; }
+.disclaimer-heading span {
+  color: #f1a64a;
+  font: 700 10px "DM Mono", ui-monospace, monospace;
+  letter-spacing: .11em;
+}
+.disclaimer-heading h1 {
+  margin: 0;
+  color: #edf3e8;
+  font: 700 24px "Space Grotesk", Inter, sans-serif;
+  letter-spacing: -.025em;
+}
+.disclaimer-intro {
+  margin: 17px 0 10px;
+  color: #bdc8b7;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.warning-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 12px 12px 12px 31px;
+  border: 1px solid #33362e;
+  border-radius: 8px;
+  background: #111510;
+  color: #abb5a4;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.warning-list li::marker { color: #b6ee62; }
+.confirmation-section {
+  display: grid;
+  gap: 9px;
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid #293129;
+}
+.confirmation-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 2px;
+  color: #c0ec78;
+  font: 700 9px "DM Mono", ui-monospace, monospace;
+  letter-spacing: .1em;
+}
+.confirmation-checkbox {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 43px;
+  padding: 10px;
+  border: 1px solid #343e31;
+  border-radius: 7px;
+  background: #141914;
+  color: #cbd4c4;
+  font-size: 11px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.confirmation-checkbox:hover { border-color: #58713e; background: #172018; }
+.confirmation-checkbox input {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.custom-checkbox {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #58654f;
+  border-radius: 4px;
+  background: #0d110d;
+  color: transparent;
+  transition: .16s ease;
+}
+.confirmation-checkbox input:checked + .custom-checkbox {
+  border-color: #aee95a;
+  background: #b3ed60;
+  color: #17210f;
+  box-shadow: 0 0 14px #aee95a28;
+}
+.confirmation-checkbox input:focus-visible + .custom-checkbox {
+  outline: 2px solid #c5ff70;
+  outline-offset: 2px;
+}
+.disclaimer-enter-button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  border: 1px solid #bdf565;
+  border-radius: 7px;
+  background: #b0e95a;
+  color: #10150b;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .025em;
+  transition: background .18s ease, transform .18s ease, opacity .18s ease;
+}
+.disclaimer-enter-button:not(:disabled):hover {
+  background: #c3fb70;
+  transform: translateY(-1px);
+}
+.disclaimer-enter-button:disabled {
+  border-color: #374132;
+  background: #252c22;
+  color: #7c8675;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+@media (max-width: 620px) {
+  .disclaimer-screen { align-items: start; padding: 0; }
+  .disclaimer-card {
+    width: 100%;
+    min-height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+  }
+  .disclaimer-header { align-items: flex-start; }
+  .disclaimer-warning-badge { font-size: 7px; padding: 6px 7px; }
+  .disclaimer-heading { align-items: flex-start; margin-top: 16px; }
+  .warning-icon { width: 40px; height: 40px; }
+  .disclaimer-heading h1 { font-size: 19px; line-height: 1.2; }
+  .disclaimer-heading span { font-size: 8px; line-height: 1.4; }
+  .disclaimer-intro { font-size: 11px; }
+  .warning-list { padding: 10px 9px 10px 27px; font-size: 10px; gap: 6px; }
+  .confirmation-checkbox { font-size: 10px; }
+  .disclaimer-enter-button { min-height: 50px; font-size: 10px; }
+}

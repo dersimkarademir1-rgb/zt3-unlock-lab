@@ -92,6 +92,9 @@ function SectionTitle({ eyebrow, title, description, action }) {
 }
 
 function App() {
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
+  const [lawResponsibilityAcknowledged, setLawResponsibilityAcknowledged] = useState(false);
   const [activePage, setActivePage] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [firmware, setFirmware] = useState({ vcu: "", mcu: "" });
@@ -188,6 +191,18 @@ function App() {
   function navigate(page) {
     setActivePage(page);
     setMobileNavOpen(false);
+  }
+
+  if (!disclaimerAccepted) {
+    return (
+      <DisclaimerScreen
+        riskAcknowledged={riskAcknowledged}
+        lawResponsibilityAcknowledged={lawResponsibilityAcknowledged}
+        setRiskAcknowledged={setRiskAcknowledged}
+        setLawResponsibilityAcknowledged={setLawResponsibilityAcknowledged}
+        onEnter={() => setDisclaimerAccepted(true)}
+      />
+    );
   }
 
   return (
@@ -323,6 +338,96 @@ function App() {
         </div>
       </main>
     </div>
+  );
+}
+
+function DisclaimerScreen({
+  riskAcknowledged,
+  lawResponsibilityAcknowledged,
+  setRiskAcknowledged,
+  setLawResponsibilityAcknowledged,
+  onEnter,
+}) {
+  const canEnter = riskAcknowledged && lawResponsibilityAcknowledged;
+
+  return (
+    <main className="disclaimer-screen">
+      <section className="disclaimer-card" aria-labelledby="disclaimer-title">
+        <header className="disclaimer-header">
+          <div className="disclaimer-brand">
+            <div className="brand-mark disclaimer-mark"><Zap size={20} fill="currentColor" /></div>
+            <div className="brand-copy">
+              <span>ZT3 <b>UNLOCK LAB</b></span>
+              <small>NINEBOT ZT3 PRO</small>
+            </div>
+          </div>
+          <div className="disclaimer-warning-badge">
+            <AlertTriangle size={14} />
+            REQUIRED CONFIRMATION
+          </div>
+        </header>
+
+        <div className="disclaimer-heading">
+          <div className="warning-icon"><AlertTriangle size={24} /></div>
+          <div>
+            <span>WARNING – READ BEFORE CONTINUING</span>
+            <h1 id="disclaimer-title">You accept full responsibility.</h1>
+          </div>
+        </div>
+
+        <p className="disclaimer-intro">
+          Welcome to ZT3 Unlock Lab. By entering this website, you acknowledge and understand the following:
+        </p>
+
+        <ul className="warning-list">
+          <li>Any modifications to your electric scooter are performed entirely at your own risk.</li>
+          <li>Unauthorized firmware modifications may damage the scooter, battery, motor, controller or other electronic components.</li>
+          <li>Modifications that change the vehicle’s approved specifications may invalidate its German road-use approval (ABE).</li>
+          <li>Using a modified scooter on public roads may be illegal and may result in fines, insurance problems or other legal consequences.</li>
+          <li>Modified scooters should only be operated in legally permitted environments, such as private property with the owner’s permission.</li>
+          <li>Always follow applicable local laws and safety regulations.</li>
+          <li>ZT3 Unlock Lab is an independent project and is not affiliated with Segway or Ninebot.</li>
+          <li>The website developer is not responsible for damage caused by unauthorized modifications or improper use.</li>
+        </ul>
+
+        <div className="confirmation-section">
+          <div className="confirmation-title">
+            <Shield size={16} />
+            <span>CONFIRMATION REQUIRED</span>
+          </div>
+
+          <label className="confirmation-checkbox">
+            <input
+              type="checkbox"
+              checked={riskAcknowledged}
+              onChange={(event) => setRiskAcknowledged(event.target.checked)}
+            />
+            <span className="custom-checkbox" aria-hidden="true"><Check size={13} /></span>
+            <span>I have read and understood all warnings and risks.</span>
+          </label>
+
+          <label className="confirmation-checkbox">
+            <input
+              type="checkbox"
+              checked={lawResponsibilityAcknowledged}
+              onChange={(event) => setLawResponsibilityAcknowledged(event.target.checked)}
+            />
+            <span className="custom-checkbox" aria-hidden="true"><Check size={13} /></span>
+            <span>I confirm that I am responsible for ensuring that any modifications and use of my scooter comply with applicable laws.</span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          className="disclaimer-enter-button"
+          disabled={!canEnter}
+          onClick={onEnter}
+        >
+          I UNDERSTAND – ENTER ZT3 UNLOCK LAB
+          <ArrowRight size={18} />
+        </button>
+      </section>
+    </main>
   );
 }
 
