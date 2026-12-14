@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import AeronixSplash from "./AeronixSplash.jsx";
 import {
   connectToZt3Candidate,
@@ -8,8 +8,10 @@ import {
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark}
 .aeronix-app{min-height:100vh;background:#070a0f;color:#eef5fb;font-family:'DM Sans',sans-serif}
 .aeronix-app *{box-sizing:border-box}
+.aeronix-app button{font:inherit}
 .aeronix-notice{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#15304a 0%,#080d14 55%)}
 .aeronix-notice-card{width:min(620px,100%);padding:clamp(24px,5vw,46px);border:1px solid #263b4e;border-radius:18px;background:rgba(12,19,28,.96);box-shadow:0 24px 90px #0008}
 .aeronix-kicker{color:#8fcdf4;font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
@@ -17,40 +19,61 @@ const css = `
 .aeronix-notice p,.aeronix-card p{color:#9eafbf;font-size:13px;line-height:1.75}
 .aeronix-check{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid #1e2b38;color:#cbd7e2;font-size:13px;line-height:1.55}
 .aeronix-check input{accent-color:#8fcdf4;width:17px;height:17px;flex:0 0 auto;margin-top:1px}
-.aeronix-primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid #b7e2ff;border-radius:7px;background:linear-gradient(110deg,#c8ebff,#8fc8ed);color:#07111a;font-weight:700;font-size:11px;letter-spacing:.13em;cursor:pointer}
+.aeronix-primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid #b7e2ff;border-radius:7px;background:linear-gradient(110deg,#c8ebff,#8fc8ed);color:#07111a;font-weight:700;font-size:10px;letter-spacing:.13em;cursor:pointer}
 .aeronix-primary:disabled{opacity:.35;cursor:not-allowed}
-.aeronix-dashboard{max-width:1120px;margin:0 auto;padding:34px 24px 60px}
-.aeronix-dash-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:24px;border-bottom:1px solid #1b2936}
+.aeronix-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #2a4053;border-radius:7px;background:#0c1722;color:#b8cddd;font-size:10px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.aeronix-dashboard{max-width:1220px;margin:0 auto;padding:26px 24px 54px}
+.aeronix-dash-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:20px;border-bottom:1px solid #1b2936}
 .aeronix-wordmark{font:700 17px 'Space Grotesk',sans-serif;letter-spacing:.2em}.aeronix-wordmark span{color:#8fcdf4}
 .aeronix-device-tag{color:#8498aa;font-size:10px;letter-spacing:.14em}
-.aeronix-welcome{padding:42px 0 30px}
-.aeronix-welcome h1{font:700 clamp(34px,6vw,58px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.05em;margin:15px 0}
-.aeronix-welcome h1 span{color:#9bdcff}
-.aeronix-welcome p{max-width:620px;color:#91a2b3;line-height:1.75;font-size:14px}
-.aeronix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.aeronix-card{border:1px solid #213344;border-radius:12px;background:linear-gradient(145deg,#111c27,#0c131c);padding:22px;min-width:0}
-.aeronix-card h2{font:600 16px 'Space Grotesk',sans-serif;margin:0 0 8px}
-.aeronix-status{display:flex;align-items:center;gap:9px;color:#a9bac9;font-size:12px;margin:18px 0}
-.aeronix-status-dot{width:8px;height:8px;border-radius:50%;background:#738294}
-.aeronix-status-dot.on{background:#62d5a5;box-shadow:0 0 12px #62d5a577}
-.aeronix-message{margin-top:14px;padding:12px;border:1px solid #26394a;border-radius:8px;color:#a9bdce;background:#0a121a;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
-.aeronix-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.aeronix-head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.aeronix-live-pill{display:flex;align-items:center;gap:7px;border:1px solid #244737;border-radius:30px;padding:7px 10px;color:#8ce0b8;font-size:9px;letter-spacing:.12em}
+.aeronix-dot{width:7px;height:7px;border-radius:50%;background:#687b8b}.aeronix-dot.on{background:#62d5a5;box-shadow:0 0 12px #62d5a577}
+.aeronix-welcome{padding:34px 0 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.aeronix-welcome h1{font:700 clamp(30px,5vw,48px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.05em;margin:12px 0 8px}
+.aeronix-welcome h1 span{color:#9bdcff}.aeronix-welcome p{max-width:620px;color:#91a2b3;line-height:1.7;font-size:13px;margin:0}
+.aeronix-nav{display:flex;gap:7px;overflow:auto;padding:0 0 18px;border-bottom:1px solid #1b2936}
+.aeronix-nav button{white-space:nowrap;border:1px solid transparent;border-radius:6px;padding:10px 14px;background:transparent;color:#8195a8;font-size:10px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.aeronix-nav button.active{border-color:#31516a;background:#102131;color:#c6eaff}
+.aeronix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}
+.aeronix-card{border:1px solid #213344;border-radius:12px;background:linear-gradient(145deg,#111c27,#0c131c);padding:20px;min-width:0}
+.aeronix-card.wide{grid-column:1/-1}
+.aeronix-card h2{font:600 15px 'Space Grotesk',sans-serif;margin:0 0 7px}
+.aeronix-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.aeronix-eyebrow{color:#7890a5;font-size:9px;letter-spacing:.14em;text-transform:uppercase}
+.aeronix-status{display:flex;align-items:center;gap:9px;color:#a9bac9;font-size:11px;margin:15px 0}
+.aeronix-status-dot{width:8px;height:8px;border-radius:50%;background:#738294}.aeronix-status-dot.on{background:#62d5a5;box-shadow:0 0 12px #62d5a577}
+.aeronix-message{margin-top:12px;padding:11px;border:1px solid #26394a;border-radius:8px;color:#a9bdce;background:#0a121a;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.aeronix-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .aeronix-metric{padding:14px;border:1px solid #1d2c3a;border-radius:8px;background:#0b131c;min-width:0}
 .aeronix-metric small{display:block;color:#71869a;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
-.aeronix-metric strong{display:block;color:#dceaf5;font:600 15px 'Space Grotesk',sans-serif;margin-top:7px;overflow-wrap:anywhere}
-.aeronix-muted{color:#71869a!important;font-size:11px!important}
-.aeronix-footerline{margin-top:28px;padding-top:18px;border-top:1px solid #1b2936;color:#66798b;font-size:9px;letter-spacing:.14em;display:flex;justify-content:space-between;gap:12px}
-@media(max-width:680px){.aeronix-dashboard{padding:22px 17px 40px}.aeronix-grid{grid-template-columns:1fr}.aeronix-dash-head{align-items:flex-start;flex-direction:column}.aeronix-footerline{flex-direction:column}}
+.aeronix-metric strong{display:block;color:#dceaf5;font:600 clamp(14px,2vw,20px) 'Space Grotesk',sans-serif;margin-top:8px;overflow-wrap:anywhere}
+.aeronix-metric em{display:block;color:#71869a;font-size:9px;font-style:normal;margin-top:4px}
+.aeronix-muted{color:#71869a!important;font-size:10px!important}
+.aeronix-setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #1b2b39}
+.aeronix-setting-row strong{display:block;color:#dceaf5;font-size:12px}.aeronix-setting-row small{display:block;color:#71869a;font-size:10px;margin-top:4px}
+.aeronix-lock{border:1px solid #354454;border-radius:5px;padding:6px 8px;color:#8da0b1;font-size:9px;letter-spacing:.1em;white-space:nowrap}
+.aeronix-footerline{margin-top:26px;padding-top:18px;border-top:1px solid #1b2936;color:#66798b;font-size:9px;letter-spacing:.14em;display:flex;justify-content:space-between;gap:12px}
+.aeronix-empty{padding:22px;border:1px dashed #2a4053;border-radius:8px;color:#8195a8;font-size:11px;line-height:1.7;text-align:center;margin-top:14px}
+@media(max-width:760px){.aeronix-dashboard{padding:20px 16px 38px}.aeronix-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.aeronix-welcome{align-items:flex-start;flex-direction:column}.aeronix-grid{grid-template-columns:1fr}.aeronix-card.wide{grid-column:auto}.aeronix-dash-head{align-items:flex-start;flex-direction:column}.aeronix-footerline{flex-direction:column}}
 `;
+
+const metricItems = [
+  ["Speed", "—", "km/h"], ["Battery", "—", "%"],
+  ["Motor temperature", "—", "°C"], ["Battery voltage", "—", "V"],
+  ["Current", "—", "A"], ["Power", "—", "W"],
+  ["Controller temperature", "—", "°C"], ["Distance", "—", "km"],
+];
 
 export default function App() {
   const [screen, setScreen] = useState("splash");
+  const [tab, setTab] = useState("overview");
   const [acceptedRisk, setAcceptedRisk] = useState(false);
   const [acceptedLaw, setAcceptedLaw] = useState(false);
   const [bluetoothState, setBluetoothState] = useState("idle");
   const [bluetoothMessage, setBluetoothMessage] = useState("");
   const [device, setDevice] = useState(null);
-  const bluetoothSupport = getBluetoothSupport();
+  const bluetoothSupport = useMemo(() => getBluetoothSupport(), []);
 
   useEffect(() => {
     if (!device) return undefined;
@@ -75,7 +98,7 @@ export default function App() {
       const selected = await connectToZt3Candidate();
       setDevice(selected);
       setBluetoothState("connected");
-      setBluetoothMessage(`${selected.name || "Gerät"} ist verbunden. Es wurden noch keine Fahrzeugdaten ausgelesen.`);
+      setBluetoothMessage(`${selected.name || "Gerät"} ist verbunden. Das Gerät ist verbunden; Telemetrie wurde noch nicht ausgelesen.`);
     } catch (error) {
       setBluetoothState(error?.name === "NotFoundError" ? "idle" : "error");
       setBluetoothMessage(getBluetoothErrorMessage(error));
@@ -91,93 +114,56 @@ export default function App() {
     }
   }
 
+  const isConnected = bluetoothState === "connected";
+
   return (
     <div className="aeronix-app">
       <style>{css}</style>
-
-      {screen === "splash" && (
-        <AeronixSplash onEnter={() => setScreen("notice")} />
-      )}
-
+      {screen === "splash" && <AeronixSplash onEnter={() => setScreen("notice")} />}
       {screen === "notice" && (
         <main className="aeronix-notice">
           <section className="aeronix-notice-card">
             <div className="aeronix-kicker">AERONIX · SAFETY NOTICE</div>
             <h1>Bevor du fortfährst.</h1>
-            <p>Aeronix ist ein unabhängiges Informations- und Verbindungsprojekt. Prüfe vor jeder Fahrt den Zustand deines Scooters und beachte die geltenden Vorschriften.</p>
-            <label className="aeronix-check">
-              <input type="checkbox" checked={acceptedRisk} onChange={e => setAcceptedRisk(e.target.checked)} />
-              <span>Ich habe den Sicherheitshinweis gelesen und verstanden, dass Änderungen am Fahrzeug Risiken verursachen können und die Betriebserlaubnis sowie der Versicherungsschutz beeinträchtigt werden können.</span>
-            </label>
-            <label className="aeronix-check">
-              <input type="checkbox" checked={acceptedLaw} onChange={e => setAcceptedLaw(e.target.checked)} />
-              <span>Ich bestätige, dass ich das Fahrzeug nur im rechtlich zulässigen Rahmen nutze und öffentliche Verkehrsflächen nicht mit einem nicht zugelassenen Fahrzeug befahre.</span>
-            </label>
-            <button className="aeronix-primary" disabled={!acceptedRisk || !acceptedLaw} onClick={() => setScreen("dashboard")}>
-              ICH STIMME ZU <span>→</span>
-            </button>
+            <p>Aeronix ist ein unabhängiges Informations- und Diagnoseprojekt für den Ninebot ZT3 Pro. Prüfe vor jeder Fahrt den Zustand deines Scooters und beachte die geltenden Vorschriften.</p>
+            <label className="aeronix-check"><input type="checkbox" checked={acceptedRisk} onChange={e => setAcceptedRisk(e.target.checked)} /><span>Ich habe den Sicherheitshinweis gelesen und verstanden, dass Änderungen am Fahrzeug Risiken verursachen und Betriebserlaubnis sowie Versicherungsschutz beeinträchtigen können.</span></label>
+            <label className="aeronix-check"><input type="checkbox" checked={acceptedLaw} onChange={e => setAcceptedLaw(e.target.checked)} /><span>Ich bestätige, dass ich das Fahrzeug nur im rechtlich zulässigen Rahmen nutze.</span></label>
+            <button className="aeronix-primary" disabled={!acceptedRisk || !acceptedLaw} onClick={() => setScreen("dashboard")}>ICH STIMME ZU <span>→</span></button>
             <p className="aeronix-muted">Setze beide Häkchen, um fortzufahren.</p>
           </section>
         </main>
       )}
-
       {screen === "dashboard" && (
         <main className="aeronix-dashboard">
           <header className="aeronix-dash-head">
-            <div className="aeronix-wordmark">AERO<span>NIX</span></div>
-            <div className="aeronix-device-tag">ZT3 SERIES · CONTROL CENTER</div>
+            <div><div className="aeronix-wordmark">AERO<span>NIX</span></div><div className="aeronix-device-tag">ZT3 PRO · VEHICLE LAB</div></div>
+            <div className="aeronix-head-right">
+              <div className="aeronix-live-pill"><span className={`aeronix-dot ${isConnected ? "on" : ""}`} />{isConnected ? "DEVICE CONNECTED" : "DEVICE OFFLINE"}</div>
+              {isConnected ? <button className="aeronix-ghost" onClick={disconnectScooter}>DISCONNECT</button> : <button className="aeronix-primary" onClick={connectScooter} disabled={bluetoothState === "connecting" || !bluetoothSupport.supported}>{bluetoothState === "connecting" ? "CONNECTING…" : "CONNECT ZT3 PRO →"}</button>}
+            </div>
           </header>
-
           <section className="aeronix-welcome">
-            <div className="aeronix-kicker">● PERSONAL CONTROL CENTER</div>
-            <h1>YOUR RIDE.<br /><span>YOUR OVERVIEW.</span></h1>
-            <p>Verbinde deinen Scooter, um den Verbindungsstatus zu prüfen. Angezeigt werden nur Informationen, die tatsächlich verfügbar sind – keine erfundenen Messwerte oder Firmware-Erkennungen.</p>
+            <div><div className="aeronix-kicker">● PERSONAL CONTROL CENTER</div><h1>YOUR RIDE.<br/><span>YOUR DATA.</span></h1><p>Live-Dashboard, Fahrzeugübersicht und Diagnose für deinen Ninebot ZT3 Pro. Es werden ausschließlich tatsächlich ausgelesene Werte als Echtzeitdaten angezeigt.</p></div>
           </section>
+          <nav className="aeronix-nav" aria-label="AERONIX sections">
+            {[ ["overview","OVERVIEW"],["live","LIVE TELEMETRY"],["vehicle","VEHICLE INFO"],["settings","SETTINGS"],["diagnostics","DIAGNOSTICS"] ].map(([id,label]) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}
+          </nav>
 
-          <section className="aeronix-grid">
-            <article className="aeronix-card">
-              <h2>Bluetooth connection</h2>
-              <p>Stelle eine Bluetooth-Verbindung zu einem kompatiblen Gerät her oder trenne die aktuelle Verbindung.</p>
-              <div className="aeronix-status">
-                <span className={`aeronix-status-dot ${bluetoothState === "connected" ? "on" : ""}`} />
-                {bluetoothState === "connected" ? "Connected" : bluetoothState === "connecting" ? "Connecting …" : "Not connected"}
-              </div>
-              {bluetoothState === "connected"
-                ? <button className="aeronix-primary" onClick={disconnectScooter}>DISCONNECT</button>
-                : <button className="aeronix-primary" onClick={connectScooter} disabled={bluetoothState === "connecting" || !bluetoothSupport.supported}>CONNECT SCOOTER <span>→</span></button>}
-              {bluetoothMessage && <div className="aeronix-message" role="status">{bluetoothMessage}</div>}
-              {!bluetoothSupport.supported && <div className="aeronix-message">Bluetooth wird in diesem Browser nicht unterstützt.</div>}
-            </article>
+          {tab === "overview" && <section className="aeronix-grid">
+            <article className="aeronix-card"><div className="aeronix-card-head"><h2>Bluetooth connection</h2><span className="aeronix-eyebrow">DEVICE LINK</span></div><p>Verbinde deinen ZT3 Pro, um die verfügbare Geräteverbindung zu prüfen.</p><div className="aeronix-status"><span className={`aeronix-status-dot ${isConnected ? "on" : ""}`} />{isConnected ? "Connected" : bluetoothState === "connecting" ? "Connecting…" : "Not connected"}</div>{!isConnected && <button className="aeronix-primary" onClick={connectScooter} disabled={bluetoothState === "connecting" || !bluetoothSupport.supported}>CONNECT SCOOTER →</button>}{bluetoothMessage && <div className="aeronix-message" role="status">{bluetoothMessage}</div>}{!bluetoothSupport.supported && <div className="aeronix-message">{bluetoothSupport.message || "Web Bluetooth wird in diesem Browser nicht unterstützt."}</div>}</article>
+            <article className="aeronix-card"><div className="aeronix-card-head"><h2>Vehicle information</h2><span className="aeronix-eyebrow">ZT3 PRO</span></div><div className="aeronix-metrics"><div className="aeronix-metric"><small>Device</small><strong>{device?.name || "Not detected"}</strong></div><div className="aeronix-metric"><small>Connection</small><strong>{isConnected ? "Active" : "Offline"}</strong></div><div className="aeronix-metric"><small>VCU</small><strong>Not read</strong></div><div className="aeronix-metric"><small>MCU</small><strong>Not read</strong></div></div></article>
+            <article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Live vehicle overview</h2><span className="aeronix-eyebrow">REAL DATA ONLY</span></div><div className="aeronix-metrics">{metricItems.slice(0,4).map(([name,value,unit])=><div className="aeronix-metric" key={name}><small>{name}</small><strong>{value}</strong><em>{unit} · waiting for data</em></div>)}</div><div className="aeronix-empty">{isConnected ? "Bluetooth ist verbunden. Für Live-Messwerte muss das passende, dokumentierte ZT3-Telemetrieprofil ergänzt werden." : "Verbinde zuerst deinen Scooter. Noch keine Fahrzeugdaten verfügbar."}</div></article>
+          </section>}
 
-            <article className="aeronix-card">
-              <h2>Vehicle information</h2>
-              <p>Die Verbindung allein bestätigt weder das genaue Modell noch den Zustand oder die installierte Firmware.</p>
-              <div className="aeronix-metrics">
-                <div className="aeronix-metric"><small>Device</small><strong>{device?.name || "Not detected"}</strong></div>
-                <div className="aeronix-metric"><small>Connection</small><strong>{bluetoothState === "connected" ? "Active" : "Inactive"}</strong></div>
-                <div className="aeronix-metric"><small>VCU firmware</small><strong>Not read</strong></div>
-                <div className="aeronix-metric"><small>MCU firmware</small><strong>Not read</strong></div>
-              </div>
-            </article>
+          {tab === "live" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Live telemetry</h2><span className="aeronix-eyebrow">STREAM STATUS · {isConnected ? "LINKED" : "OFFLINE"}</span></div><div className="aeronix-metrics">{metricItems.map(([name,value,unit])=><div className="aeronix-metric" key={name}><small>{name}</small><strong>{value}</strong><em>{unit} · no sensor data</em></div>)}</div><div className="aeronix-empty">{isConnected ? "Geräteverbindung erkannt – es werden noch keine Messwerte vom Controller geliefert." : "Keine Verbindung. Verbinde den ZT3 Pro, um die verfügbare Telemetrie prüfen zu können."}</div></article></section>}
 
-            <article className="aeronix-card">
-              <h2>Diagnostics</h2>
-              <p>Eine Bluetooth-Verbindung ist noch keine vollständige Diagnose. Für verlässliche Werte ist eine dokumentierte, unterstützte Datenquelle erforderlich.</p>
-              <div className="aeronix-status"><span className="aeronix-status-dot" />No diagnostic data available</div>
-              <p className="aeronix-muted">Es werden keine Live-Geschwindigkeit, Temperatur- oder Batteriewerte vorgetäuscht.</p>
-            </article>
+          {tab === "vehicle" && <section className="aeronix-grid"><article className="aeronix-card"><h2>Vehicle identity</h2><div className="aeronix-setting-row"><div><strong>Model</strong><small>Ninebot ZT3 Pro</small></div><span className="aeronix-lock">PROJECT TARGET</span></div><div className="aeronix-setting-row"><div><strong>Bluetooth name</strong><small>{device?.name || "Not detected"}</small></div></div><div className="aeronix-setting-row"><div><strong>VCU firmware</strong><small>Not read from device</small></div></div><div className="aeronix-setting-row"><div><strong>MCU firmware</strong><small>Not read from device</small></div></div></article><article className="aeronix-card"><h2>Battery & motor</h2><p>Spannung, Strom, Temperatur und Leistungswerte erscheinen hier erst, wenn sie über eine bestätigte Telemetrie-Schnittstelle ausgelesen werden können.</p><div className="aeronix-empty">No verified sensor values available</div></article></section>}
 
-            <article className="aeronix-card">
-              <h2>Safety & legal use</h2>
-              <p>Halte dich an die örtlichen Vorschriften und verwende den Scooter nur in einer dafür zugelassenen Konfiguration.</p>
-              <div className="aeronix-message">Aeronix ist kein offizielles Produkt von Segway oder Ninebot.</div>
-            </article>
-          </section>
+          {tab === "settings" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Vehicle settings</h2><span className="aeronix-eyebrow">PROJECT INTERFACE</span></div><p>Die Oberfläche ist für die Darstellung von Fahrzeugparametern vorbereitet. Werte werden nicht an den Controller geschrieben.</p>{[["Current / Ampere","Motorstrom- und Batteriestromwerte – nur Anzeige"],["Motor parameters","Verfügbare Motorinformationen – nur Anzeige"],["Speed profile","Geschwindigkeitsstatus – nur Anzeige"],["Controller configuration","Controller- und Firmwareinformationen – nur Anzeige"]].map(([title,desc])=><div className="aeronix-setting-row" key={title}><div><strong>{title}</strong><small>{desc}</small></div><span className="aeronix-lock">READ ONLY</span></div>)}<div className="aeronix-message">Schreibfunktionen und Änderungen an Stromgrenzen, Leistungs- oder Geschwindigkeitsparametern sind in dieser Version nicht aktiv.</div></article></section>}
 
-          <footer className="aeronix-footerline">
-            <span>AERONIX © 2026</span>
-            <span>INDEPENDENT COMMUNITY PROJECT</span>
-          </footer>
+          {tab === "diagnostics" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Diagnostics</h2><span className="aeronix-eyebrow">HEALTH MONITOR</span></div><p>Diagnosewerte und Fehlercodes werden erst angezeigt, wenn der Scooter sie über eine unterstützte Schnittstelle bereitstellt.</p><div className="aeronix-status"><span className="aeronix-status-dot"/>No diagnostic data received</div><div className="aeronix-empty">Keine Fehlercodes oder Temperaturwarnungen ausgelesen. Das bedeutet nicht, dass der Scooter fehlerfrei ist.</div></article></section>}
+
+          <footer className="aeronix-footerline"><span>AERONIX © 2026</span><span>INDEPENDENT ZT3 PRO PROJECT · NOT AFFILIATED WITH SEGWAY</span></footer>
         </main>
       )}
     </div>
