@@ -30,13 +30,11 @@ export default function AeronixSplash({ onEnter }) {
           />
         ))}
       </div>
-
       <div className="aeronix-glow" aria-hidden="true" />
       <header className="aeronix-topbar">
         <div className="aeronix-brand"><span className="aeronix-brand-mark">A</span> AERONIX</div>
         <span className="aeronix-edition">ZT3 SERIES · CONTROL CENTER</span>
       </header>
-
       <section className="aeronix-hero">
         <div className="aeronix-copy">
           <p className="aeronix-eyebrow"><span /> THE NEXT RIDE STARTS HERE</p>
@@ -50,7 +48,6 @@ export default function AeronixSplash({ onEnter }) {
           </button>
           <p className="aeronix-footnote">PLEASE READ THE SAFETY NOTICE BEFORE CONTINUING</p>
         </div>
-
         <div className="aeronix-scooter-stage">
           {!imageFailed ? (
             <img
@@ -62,13 +59,7 @@ export default function AeronixSplash({ onEnter }) {
           ) : (
             <div className="aeronix-scooter-fallback" aria-label="Stylisierte Seitenansicht eines E-Scooters">
               <svg viewBox="0 0 760 330" role="img" aria-hidden="true">
-                <defs>
-                  <linearGradient id="deck" x1="0" x2="1">
-                    <stop offset="0" stopColor="#59616b" />
-                    <stop offset="0.5" stopColor="#d5dbe2" />
-                    <stop offset="1" stopColor="#535b65" />
-                  </linearGradient>
-                </defs>
+                <defs><linearGradient id="deck" x1="0" x2="1"><stop offset="0" stopColor="#59616b" /><stop offset="0.5" stopColor="#d5dbe2" /><stop offset="1" stopColor="#535b65" /></linearGradient></defs>
                 <ellipse cx="390" cy="285" rx="310" ry="17" fill="#9ab7d0" opacity=".12" />
                 <circle cx="185" cy="245" r="63" fill="#080b10" stroke="#64717f" strokeWidth="9" />
                 <circle cx="185" cy="245" r="27" fill="#18212b" stroke="#aab5c0" strokeWidth="5" />
@@ -89,10 +80,8 @@ export default function AeronixSplash({ onEnter }) {
           <div className="aeronix-stage-label">NINEBOT ZT3 PRO <span>•</span> SERIES</div>
         </div>
       </section>
-
       <footer className="aeronix-footer">
-        <span> AERONIX © 2026</span>
-        <span>BUILT FOR THE RIDE</span>
+        <span>AERONIX © 2026</span><span>BUILT FOR THE RIDE</span>
       </footer>
     </main>
   );
