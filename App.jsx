@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
 import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
+import {
   Activity, Battery, Bluetooth, CheckCircle2, ChevronRight, CircleAlert,
   Cpu, Gauge, Info, LayoutDashboard, Lightbulb, Radio, RefreshCw,
   Settings2, ShieldCheck, Thermometer, Unplug, Wifi, Zap
 } from "lucide-react";
 import { connectToScooter, getBluetoothErrorMessage, getBluetoothSupport } from "./bluetooth/zt3Connection.js";
-
 const VEHICLES = {
   g3: { name: "Ninebot G3 Max", short: "G3 MAX", subtitle: "MAX SERIES", accent: "#8ce0c0" },
   zt3: { name: "Ninebot ZT3 Pro", short: "ZT3 PRO", subtitle: "OFF-ROAD SERIES", accent: "#82caff" },
