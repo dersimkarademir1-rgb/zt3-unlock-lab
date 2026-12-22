@@ -1,15 +1,125 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#090d12" />
-    <meta name="description" content="A free, honest firmware compatibility and diagnostics companion for the Ninebot ZT3 Pro." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>ZT3 Unlock Lab — Ninebot ZT3 Pro</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<title>AERONIX · ZT3 Control Center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark;--blue:#8ed5ff;--muted:#8297aa;--line:#203444}
+*{box-sizing:border-box}body{margin:0;background:#05080d;color:#edf5fc;font-family:'DM Sans',sans-serif}
+button{font:inherit;cursor:pointer}.app{min-height:100vh;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#19374f 0,transparent 55%),linear-gradient(180deg,#070b11,#040609 75%)}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}.flake{position:absolute;top:-15px;border-radius:50%;background:#e2f5ff;box-shadow:0 0 8px #bde8ff88;animation:fall linear infinite}@keyframes fall{to{transform:translate3d(35px,110vh,0);opacity:.08}}
+.screen{min-height:100vh;position:relative;z-index:1}.hidden{display:none!important}
+.splash{min-height:100vh;padding:25px clamp(18px,4vw,55px);display:flex;flex-direction:column;max-width:1440px;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #263847;padding-bottom:18px}
+.brand{font:700 19px 'Space Grotesk';letter-spacing:.2em}.brand span{color:var(--blue)}.edition{font-size:9px;letter-spacing:.18em;color:#849caf}
+.hero{flex:1;display:grid;grid-template-columns: .9fr 1.1fr;align-items:center;gap:25px;padding:35px 0}
+.kicker{font-size:9px;color:var(--blue);font-weight:700;letter-spacing:.2em}
+.hero h1{font:700 clamp(55px,9vw,112px)/.86 'Space Grotesk';letter-spacing:-.08em;margin:19px 0}.hero h1 span{color:var(--blue)}
+.copy{max-width:460px;color:#9aafbf;font-size:13px;line-height:1.8}
+.primary{border:1px solid #a9e0ff;background:linear-gradient(120deg,#d4f1ff,#83c9f0);color:#07131c;border-radius:6px;padding:14px 19px;font-size:10px;font-weight:800;letter-spacing:.14em;margin-top:18px}
+.stage{position:relative;min-width:0}.stage:before{content:"";position:absolute;inset:12% 4%;background:#6ebeea1a;filter:blur(55px);border-radius:50%}
+.scooter{position:relative;width:100%;filter:drop-shadow(0 22px 24px #0009)}.stage-label{text-align:right;color:#7f9bb0;font-size:9px;letter-spacing:.2em;margin-top:6px}
+.foot{display:flex;justify-content:space-between;border-top:1px solid #1c2b38;padding-top:16px;color:#647d91;font-size:8px;letter-spacing:.15em}
+.notice{min-height:100vh;display:grid;place-items:center;padding:20px}.noticebox{width:min(590px,100%);padding:clamp(23px,5vw,40px);border:1px solid #294456;border-radius:13px;background:#0c151fee;box-shadow:0 25px 90px #0009}
+.noticebox h2{font:700 clamp(28px,5vw,43px) 'Space Grotesk';margin:12px 0}.noticebox p{color:#9aafbf;font-size:11px;line-height:1.7}
+.check{display:flex;gap:10px;padding:13px 0;border-top:1px solid #20303d;color:#c4d2dd;font-size:10px;line-height:1.55}.check input{accent-color:var(--blue)}
+.dashboard{max-width:1320px;margin:auto;padding:24px clamp(15px,3vw,38px) 42px;position:relative;isolation:isolate;overflow:hidden}
+.dashhead{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-bottom:18px;border-bottom:1px solid #203040}
+.tag{color:#8299ac;font-size:9px;letter-spacing:.18em}.headright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:8px;border:1px solid #294254;background:#0b1721;border-radius:30px;padding:8px 11px;color:#9eb4c6;font-size:9px;letter-spacing:.1em}
+.dot{width:7px;height:7px;border-radius:50%;background:#728394}.dot.on{background:#68dfac;box-shadow:0 0 12px #68dfac99}
+.btn{border:1px solid #7bc9f3;background:linear-gradient(120deg,#c8efff,#7bc9f3);color:#06111a;border-radius:6px;padding:11px 15px;font-size:9px;font-weight:800;letter-spacing:.12em}.btn.alt{background:#0d1a25;border-color:#2b465b;color:#c4e6f8}
+.welcome{padding:34px 0 23px}.welcome h1{font:700 clamp(32px,5vw,55px)/.98 'Space Grotesk';letter-spacing:-.06em;margin:12px 0}.welcome h1 span{color:#91d6ff}.welcome p{color:#8ea2b4;font-size:12px;line-height:1.7;max-width:600px;margin:0}
+.tabs{display:flex;gap:7px;overflow:auto;padding:0 0 16px;border-bottom:1px solid #1d2c39}.tabs button{white-space:nowrap;border:1px solid transparent;background:transparent;color:#8095a8;padding:10px 13px;border-radius:6px;font-size:9px;font-weight:700;letter-spacing:.12em}.tabs button.active{border-color:#31536b;background:#102131;color:#c5eaff}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px;padding-top:18px}.card{grid-column:span 6;min-width:0;border:1px solid #203444;border-radius:11px;background:linear-gradient(145deg,#101b26ed,#0a1119f2);padding:19px;box-shadow:0 15px 40px #0003}.wide{grid-column:1/-1}
+.card h2{font:600 14px 'Space Grotesk';margin:0 0 6px}.eyebrow{color:#718ba0;font-size:8px;letter-spacing:.17em}.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.speedlayout{display:flex;align-items:center;justify-content:center;gap:clamp(20px,5vw,65px);padding:12px 0 3px}
+.speedring{width:clamp(210px,30vw,310px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(from -220deg,#7dd4ff 0deg,#2c7098 205deg,#172b3a 206deg 280deg,transparent 281deg);padding:9px;box-shadow:0 0 50px #4ba9e51a}
+.speedring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#142535,#080e15 70%);border:1px solid #294356}
+.speedinner{position:relative;text-align:center}.speednum{font:600 clamp(58px,9vw,92px)/.95 'Space Grotesk';letter-spacing:-.08em;color:#eff9ff}
+.speedunit{color:#92cfee;font-size:11px;letter-spacing:.25em;margin-top:8px}.speedlabel{color:#71899c;font-size:8px;letter-spacing:.18em;margin-top:16px}
+.speedside{min-width:170px;max-width:240px}.speedside strong{display:block;font:600 17px 'Space Grotesk';margin:8px 0}.speedside p{color:#8297a9;font-size:10px;line-height:1.65}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:17px}.metric{padding:13px;border:1px solid #1d2d3b;border-radius:7px;background:#09121a;min-width:0}
+.metric small{display:block;color:#71889b;font-size:8px;letter-spacing:.12em;text-transform:uppercase}.metric b{display:block;color:#e3f2fc;font:600 19px 'Space Grotesk';margin-top:8px}.metric em{display:block;color:#71899c;font-size:8px;font-style:normal;margin-top:4px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #1c2b37}.row b{display:block;color:#dcebf5;font-size:10px}.row small{display:block;color:#788fa2;font-size:9px;margin-top:4px}
+.readonly{border:1px solid #344858;border-radius:4px;padding:6px 8px;color:#8da5b7;font-size:8px;letter-spacing:.12em;white-space:nowrap}
+.message{margin-top:12px;padding:11px;border:1px solid #294253;border-radius:7px;background:#09131c;color:#a8c1d2;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.empty{padding:19px;border:1px dashed #294154;border-radius:7px;text-align:center;color:#8198aa;font-size:10px;line-height:1.7;margin-top:13px}
+.status{display:flex;align-items:center;gap:9px;color:#b1c3d1;font-size:10px;margin:14px 0}.statusdot{width:8px;height:8px;border-radius:50%;background:#75899a}.statusdot.on{background:#68dfac;box-shadow:0 0 10px #68dfac88}
+.dashsnow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.dashflake{position:absolute;top:-15px;border-radius:50%;background:#dff3ff;box-shadow:0 0 8px #bde8ff88;animation:fall linear infinite}
+.footer{display:flex;justify-content:space-between;gap:12px;margin-top:27px;padding-top:16px;border-top:1px solid #1b2b38;color:#61798d;font-size:8px;letter-spacing:.15em}
+@media(max-width:700px){.hero{grid-template-columns:1fr;padding-top:55px}.stage{margin-top:12px}.welcome{padding-top:27px}.card{grid-column:1/-1}.speedlayout{flex-direction:column}.speedside{text-align:center;max-width:340px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dashhead{align-items:flex-start;flex-direction:column}.footer,.foot{flex-direction:column}.edition{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="snow" id="snow"></div>
+<section class="screen splash" id="splash">
+<header class="topbar"><div class="brand">AERO<span>NIX</span></div><div class="edition">ZT3 SERIES · CONTROL CENTER</div></header>
+<div class="hero">
+<div><div class="kicker">● THE NEXT RIDE STARTS HERE</div><h1>RIDE<br><span>BEYOND.</span></h1><p class="copy">Willkommen bei AERONIX. Dein zentraler Bereich für Fahrzeugstatus, Informationen und unterstützte Funktionen.</p><button class="primary" onclick="show('notice')">ENTER AERONIX&nbsp; →</button><p class="edition" style="margin-top:18px">PLEASE READ THE SAFETY NOTICE BEFORE CONTINUING</p></div>
+<div class="stage">
+<svg class="scooter" viewBox="0 0 900 390" role="img" aria-label="Stylisierte Seitenansicht eines Ninebot ZT3 Pro">
+<defs><linearGradient id="frame" x1="0" x2="1"><stop stop-color="#424e5b"/><stop offset=".48" stop-color="#d7e0e8"/><stop offset="1" stop-color="#536170"/></linearGradient><linearGradient id="tire" x1="0" x2="1"><stop stop-color="#080b10"/><stop offset=".5" stop-color="#28313c"/><stop offset="1" stop-color="#080b10"/></linearGradient></defs>
+<ellipse cx="450" cy="334" rx="375" ry="22" fill="#9ab7d0" opacity=".14"/>
+<circle cx="205" cy="283" r="77" fill="url(#tire)" stroke="#718091" stroke-width="9"/><circle cx="205" cy="283" r="35" fill="#18232e" stroke="#a9b7c4" stroke-width="6"/><circle cx="205" cy="283" r="10" fill="#718394"/>
+<circle cx="690" cy="283" r="77" fill="url(#tire)" stroke="#718091" stroke-width="9"/><circle cx="690" cy="283" r="35" fill="#18232e" stroke="#a9b7c4" stroke-width="6"/><circle cx="690" cy="283" r="10" fill="#718394"/>
+<path d="M205 275 L285 269 L366 273 L634 273 Q660 273 680 286 L690 286" fill="none" stroke="url(#frame)" stroke-width="28" stroke-linecap="round"/>
+<path d="M288 268 L356 91 L377 87 L406 100 L343 275" fill="none" stroke="#8998a7" stroke-width="22" stroke-linecap="round"/>
+<path d="M350 91 L425 85 L439 96 L433 111 L364 110" fill="#b9c6d1" stroke="#526171" stroke-width="4"/>
+<path d="M421 91 L463 78 L480 85 L472 101 L433 111" fill="#657383"/>
+<path d="M365 273 L355 306 M628 272 L650 298" stroke="#9eacb9" stroke-width="10" stroke-linecap="round"/>
+<path d="M165 219 L191 219" stroke="#9bdcff" stroke-width="10" stroke-linecap="round"/><path d="M674 217 L708 217" stroke="#ff6475" stroke-width="10" stroke-linecap="round"/>
+<path d="M330 260 L610 260" stroke="#d7e9f6" stroke-width="4" opacity=".45"/>
+<path d="M295 272 L315 285 L326 272" fill="none" stroke="#222e39" stroke-width="8"/>
+</svg><div class="stage-label">NINEBOT ZT3 PRO · SIDE PROFILE</div>
+</div></div>
+<footer class="foot"><span>AERONIX © 2026</span><span>BUILT FOR THE RIDE</span></footer>
+</section>
+<section class="screen notice hidden" id="notice"><div class="noticebox"><div class="kicker">AERONIX · SAFETY NOTICE</div><h2>Bevor du fortfährst.</h2><p>Dieses unabhängige Projekt zeigt Fahrzeugstatus und Diagnoseinformationen. Es führt keine Firmware-Änderungen, Geschwindigkeitsfreischaltungen oder Schreibvorgänge am Scooter aus.</p>
+<label class="check"><input type="checkbox" id="read">Ich habe den Sicherheitshinweis gelesen.</label><label class="check"><input type="checkbox" id="legal">Ich nutze den Scooter ausschließlich im rechtlich zulässigen Rahmen.</label><button class="primary" id="continue" disabled onclick="show('dashboard')">ZUM DASHBOARD →</button></div></section>
+<section class="screen hidden" id="dashboard"><main class="dashboard">
+<div class="dashsnow" id="dashsnow"></div>
+<header class="dashhead"><div><div class="brand">AERO<span>NIX</span></div><div class="tag">ZT3 PRO · VEHICLE LAB</div></div><div class="headright"><div class="pill"><span class="dot" id="dot"></span><span id="connection">SCOOTER OFFLINE</span></div><button class="btn" onclick="connect()">ZT3 VERBINDEN →</button></div></header>
+<section class="welcome"><div class="kicker">● PERSONAL CONTROL CENTER</div><h1>YOUR RIDE.<br><span>YOUR DATA.</span></h1><p>Ein aufgeräumtes Dashboard für Verbindung, Fahrzeugstatus und Diagnose. Die Geschwindigkeitsanzeige zeigt ausschließlich echte, bestätigte Messwerte.</p></section>
+<nav class="tabs"><button class="active" data-tab="overview">ÜBERSICHT</button><button data-tab="live">LIVE-DATEN</button><button data-tab="vehicle">FAHRZEUG</button><button data-tab="settings">EINSTELLUNGEN</button><button data-tab="diagnostics">DIAGNOSE</button></nav>
+<section id="overview" class="grid">
+<article class="card wide"><div class="cardhead"><div><div class="eyebrow">LIVE INSTRUMENT</div><h2>Geschwindigkeit</h2></div><span class="readonly">REAL DATA ONLY</span></div>
+<div class="speedlayout"><div class="speedring"><div class="speedinner"><div class="speednum">—</div><div class="speedunit">KM/H</div><div class="speedlabel">NO TELEMETRY</div></div></div><div class="speedside"><div class="eyebrow">FAHRZEUGSTATUS</div><strong id="speedstatus">Warte auf Verbindung</strong><p>Bluetooth allein liefert noch keinen Geschwindigkeitsmesswert. Die Anzeige bleibt leer, bis eine unterstützte Telemetriequelle echte Daten liefert.</p><button class="btn" onclick="connect()">SCOOTER VERBINDEN →</button></div></div>
+<div class="metrics"><div class="metric"><small>BATTERIE</small><b>—</b><em>% · keine Daten</em></div><div class="metric"><small>MOTOR</small><b>—</b><em>°C · keine Daten</em></div><div class="metric"><small>SPANNUNG</small><b>—</b><em>V · keine Daten</em></div><div class="metric"><small>LEISTUNG</small><b>—</b><em>W · keine Daten</em></div></div></article>
+<article class="card"><div class="cardhead"><h2>Bluetooth-Verbindung</h2><span class="eyebrow">DEVICE LINK</span></div><div class="status"><span class="statusdot" id="btstatus"></span><span id="bttext">Nicht verbunden</span></div><div class="message" id="btmessage">Web Bluetooth ist nicht in jedem Browser verfügbar. Auf iPhones wird die Funktion von Safari nicht unterstützt.</div></article>
+<article class="card"><div class="cardhead"><h2>Steuergeräte</h2><span class="eyebrow">IDENTIFICATION</span></div><div class="row"><div><b>VCU</b><small>Firmware nicht ausgelesen</small></div><span class="readonly">UNKNOWN</span></div><div class="row"><div><b>MCU</b><small>Firmware nicht ausgelesen</small></div><span class="readonly">UNKNOWN</span></div></article>
+</section>
+<section id="live" class="grid hidden"><article class="card wide"><h2>Live-Telemetrie</h2><div class="speedlayout"><div class="speedring"><div class="speedinner"><div class="speednum">—</div><div class="speedunit">KM/H</div><div class="speedlabel">NO TELEMETRY</div></div></div><div class="speedside"><strong>Keine Messwerte empfangen</strong><p>Es werden keine Werte erfunden oder aus der Bluetooth-Verbindung abgeleitet.</p></div></div><div class="empty">Noch keine bestätigten Sensordaten verfügbar.</div></article></section>
+<section id="vehicle" class="grid hidden"><article class="card"><h2>Fahrzeug</h2><div class="row"><div><b>Modell</b><small>Ninebot ZT3 Pro</small></div><span class="readonly">INFO</span></div><div class="row"><div><b>Bluetooth-Gerät</b><small id="devicename">Nicht erkannt</small></div><span class="readonly">INFO</span></div><div class="row"><div><b>VCU / MCU</b><small>Firmware nicht ausgelesen</small></div><span class="readonly">INFO</span></div></article><article class="card"><h2>Batterie & Motor</h2><p class="message">Spannung, Temperatur, Strom und Leistungsdaten werden erst angezeigt, wenn eine unterstützte Schnittstelle echte Messwerte liefert.</p></article></section>
+<section id="settings" class="grid hidden"><article class="card wide"><h2>Einstellungen</h2><p class="message">Diese Version ist eine reine Anzeige- und Diagnoseoberfläche. Sie verändert keine Controller-, Firmware-, Leistungs- oder Geschwindigkeitseinstellungen.</p><div class="row"><div><b>Fahrzeugprofil</b><small>ZT3 Pro · Anzeige</small></div><span class="readonly">READ ONLY</span></div><div class="row"><div><b>Datenquelle</b><small>Nur verifizierte Messwerte</small></div><span class="readonly">READ ONLY</span></div><div class="row"><div><b>Firmware</b><small>Keine Schreibfunktion</small></div><span class="readonly">READ ONLY</span></div></article></section>
+<section id="diagnostics" class="grid hidden"><article class="card wide"><h2>Diagnose</h2><div class="status"><span class="statusdot"></span>Noch keine Diagnosewerte empfangen</div><div class="empty">Es wurden keine Fehlercodes ausgelesen. Das bedeutet nicht automatisch, dass das Fahrzeug fehlerfrei ist.</div></article></section>
+<footer class="footer"><span>AERONIX © 2026</span><span>INDEPENDENT ZT3 PRO PROJECT · READ ONLY</span></footer>
+</main></section>
+</div>
+<script>
+const snow=(root,count)=>{for(let i=0;i<count;i++){const f=document.createElement('i');f.className=root.id==='snow'?'flake':'dashflake';f.style.left=((i*37)%100)+'%';f.style.animationDelay='-'+((i*7)%23)+'s';f.style.animationDuration=(13+(i*5)%15)+'s';const s=2+(i%4);f.style.width=s+'px';f.style.height=s+'px';f.style.opacity=.22+(i%5)*.12;root.appendChild(f)}};
+snow(document.getElementById('snow'),46);snow(document.getElementById('dashsnow'),42);
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden')}
+const read=document.getElementById('read'),legal=document.getElementById('legal'),next=document.getElementById('continue');
+[read,legal].forEach(x=>x.addEventListener('change',()=>next.disabled=!(read.checked&&legal.checked)));
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));['overview','live','vehicle','settings','diagnostics'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.tab))}));
+async function connect(){
+ const message=document.getElementById('btmessage'),text=document.getElementById('connection'),dot=document.getElementById('dot'),status=document.getElementById('btstatus'),bttext=document.getElementById('bttext');
+ if(!window.isSecureContext||!navigator.bluetooth?.requestDevice){message.textContent='Web Bluetooth ist in diesem Browser nicht verfügbar. Verwende eine unterstützte Chromium-Umgebung auf einer HTTPS-Seite. Safari auf iPhone unterstützt diese Web-Bluetooth-Verbindung nicht.';return}
+ try{
+  message.textContent='Bluetooth-Geräteauswahl wird geöffnet …';
+  const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Ninebot ZT3'},{namePrefix:'ZT3'}]});
+  if(!d.gatt)throw new Error('Das Gerät stellt keine GATT-Verbindung bereit.');
+  await d.gatt.connect();
+  text.textContent='SCOOTER CONNECTED';dot.classList.add('on');status.classList.add('on');bttext.textContent='Verbunden';document.getElementById('speedstatus').textContent='Verbindung aktiv';document.getElementById('devicename').textContent=d.name||'Scooter';
+  message.textContent=(d.name||'Scooter')+' verbunden. Es liegen noch keine bestätigten Telemetriedaten vor.';
+  d.addEventListener('gattserverdisconnected',()=>{text.textContent='SCOOTER OFFLINE';dot.classList.remove('on');status.classList.remove('on');bttext.textContent='Verbindung getrennt';document.getElementById('speedstatus').textContent='Warte auf Verbindung';message.textContent='Die Bluetooth-Verbindung wurde getrennt.'});
+ }catch(e){message.textContent=e.name==='NotFoundError'?'Kein Gerät ausgewählt.':(e.message||'Bluetooth-Verbindung fehlgeschlagen.')}
+}
+</script>
+</body></html>

@@ -1,0 +1,243 @@
+import React, { useEffect, useMemo, useState } from "react";
+import AeronixSplash from "./AeronixSplash.jsx";
+import {
+  connectToZt3Candidate,
+  getBluetoothErrorMessage,
+  getBluetoothSupport,
+} from "./bluetooth/zt3Connection.js";
+
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:dark}
+.aeronix-app{min-height:100vh;background:#070a0f;color:#eef5fb;font-family:'DM Sans',sans-serif;position:relative;isolation:isolate;overflow:hidden}
+.aeronix-app *{box-sizing:border-box}
+.aeronix-app button{font:inherit}
+.aeronix-snow{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.aeronix-snow i{position:absolute;top:-30px;color:#d9f1ff;opacity:.38;font-style:normal;animation:aeronix-fall linear infinite;text-shadow:0 0 10px #8fcdf4}
+.aeronix-snow i:nth-child(1){left:5%;animation-duration:17s;font-size:12px}.aeronix-snow i:nth-child(2){left:16%;animation-duration:23s;animation-delay:-8s;font-size:18px}.aeronix-snow i:nth-child(3){left:28%;animation-duration:19s;animation-delay:-4s}.aeronix-snow i:nth-child(4){left:39%;animation-duration:25s;animation-delay:-14s;font-size:14px}.aeronix-snow i:nth-child(5){left:51%;animation-duration:18s;animation-delay:-5s;font-size:20px}.aeronix-snow i:nth-child(6){left:63%;animation-duration:22s;animation-delay:-11s}.aeronix-snow i:nth-child(7){left:74%;animation-duration:16s;animation-delay:-3s;font-size:17px}.aeronix-snow i:nth-child(8){left:86%;animation-duration:24s;animation-delay:-17s}.aeronix-snow i:nth-child(9){left:96%;animation-duration:20s;animation-delay:-7s;font-size:13px}
+@keyframes aeronix-fall{0%{transform:translate3d(0,-5vh,0) rotate(0)}100%{transform:translate3d(35px,110vh,0) rotate(360deg)}}
+.aeronix-notice{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#15304a 0%,#080d14 55%)}
+.aeronix-notice-card{width:min(620px,100%);padding:clamp(24px,5vw,46px);border:1px solid #263b4e;border-radius:18px;background:rgba(12,19,28,.96);box-shadow:0 24px 90px #0008}
+.aeronix-kicker{color:#8fcdf4;font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.aeronix-notice h1{font:700 clamp(30px,6vw,48px)/1.05 'Space Grotesk',sans-serif;margin:14px 0}
+.aeronix-notice p,.aeronix-card p{color:#9eafbf;font-size:13px;line-height:1.75}
+.aeronix-check{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid #1e2b38;color:#cbd7e2;font-size:13px;line-height:1.55}
+.aeronix-check input{accent-color:#8fcdf4;width:17px;height:17px;flex:0 0 auto;margin-top:1px}
+.aeronix-primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid #b7e2ff;border-radius:7px;background:linear-gradient(110deg,#c8ebff,#8fc8ed);color:#07111a;font-weight:700;font-size:10px;letter-spacing:.13em;cursor:pointer}
+.aeronix-primary:disabled{opacity:.35;cursor:not-allowed}
+.aeronix-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #2a4053;border-radius:7px;background:#0c1722;color:#b8cddd;font-size:10px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.aeronix-dashboard{max-width:1220px;margin:0 auto;padding:26px 24px 54px}
+.aeronix-dash-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:20px;border-bottom:1px solid #1b2936}
+.aeronix-wordmark{font:700 17px 'Space Grotesk',sans-serif;letter-spacing:.2em}.aeronix-wordmark span{color:#8fcdf4}
+.aeronix-device-tag{color:#8498aa;font-size:10px;letter-spacing:.14em}
+.aeronix-head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.aeronix-live-pill{display:flex;align-items:center;gap:7px;border:1px solid #244737;border-radius:30px;padding:7px 10px;color:#8ce0b8;font-size:9px;letter-spacing:.12em}
+.aeronix-dot{width:7px;height:7px;border-radius:50%;background:#687b8b}.aeronix-dot.on{background:#62d5a5;box-shadow:0 0 12px #62d5a577}
+.aeronix-welcome{padding:34px 0 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.aeronix-welcome h1{font:700 clamp(30px,5vw,48px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.05em;margin:12px 0 8px}
+.aeronix-welcome h1 span{color:#9bdcff}.aeronix-welcome p{max-width:620px;color:#91a2b3;line-height:1.7;font-size:13px;margin:0}
+.aeronix-nav{display:flex;gap:7px;overflow:auto;padding:0 0 18px;border-bottom:1px solid #1b2936}
+.aeronix-nav button{white-space:nowrap;border:1px solid transparent;border-radius:6px;padding:10px 14px;background:transparent;color:#8195a8;font-size:10px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.aeronix-nav button.active{border-color:#31516a;background:#102131;color:#c6eaff}
+.aeronix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}
+.aeronix-card{border:1px solid #213344;border-radius:12px;background:linear-gradient(145deg,rgba(17,28,39,.96),rgba(12,19,28,.96));padding:20px;min-width:0}
+.aeronix-card.wide{grid-column:1/-1}
+.aeronix-card h2{font:600 15px 'Space Grotesk',sans-serif;margin:0 0 7px}
+.aeronix-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.aeronix-eyebrow{color:#7890a5;font-size:9px;letter-spacing:.14em;text-transform:uppercase}
+.aeronix-status{display:flex;align-items:center;gap:9px;color:#a9bac9;font-size:11px;margin:15px 0}
+.aeronix-status-dot{width:8px;height:8px;border-radius:50%;background:#738294}.aeronix-status-dot.on{background:#62d5a5;box-shadow:0 0 12px #62d5a577}
+.aeronix-message{margin-top:12px;padding:11px;border:1px solid #26394a;border-radius:8px;color:#a9bdce;background:#0a121a;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.aeronix-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.aeronix-metric{padding:14px;border:1px solid #1d2c3a;border-radius:8px;background:#0b131c;min-width:0}
+.aeronix-metric small{display:block;color:#71869a;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.aeronix-metric strong{display:block;color:#dceaf5;font:600 clamp(14px,2vw,20px) 'Space Grotesk',sans-serif;margin-top:8px;overflow-wrap:anywhere}
+.aeronix-metric em{display:block;color:#71869a;font-size:9px;font-style:normal;margin-top:4px}
+.aeronix-muted{color:#71869a!important;font-size:10px!important}
+.aeronix-setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #1b2b39}
+.aeronix-setting-row strong{display:block;color:#dceaf5;font-size:12px}.aeronix-setting-row small{display:block;color:#71869a;font-size:10px;margin-top:4px}
+.aeronix-lock{border:1px solid #354454;border-radius:5px;padding:6px 8px;color:#8da0b1;font-size:9px;letter-spacing:.1em;white-space:nowrap}
+.aeronix-footerline{margin-top:26px;padding-top:18px;border-top:1px solid #1b2936;color:#66798b;font-size:9px;letter-spacing:.14em;display:flex;justify-content:space-between;gap:12px}
+.aeronix-empty{padding:22px;border:1px dashed #2a4053;border-radius:8px;color:#8195a8;font-size:11px;line-height:1.7;text-align:center;margin-top:14px}
+.aeronix-gauge-wrap{display:flex;align-items:center;justify-content:center;padding:20px 10px 10px}
+.aeronix-gauge{width:min(310px,72vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(from 220deg,#8fcdf4 0deg,#315a78 105deg,#172b3c 220deg,#172b3c 280deg,transparent 280deg);box-shadow:0 0 45px #4da8df18,inset 0 0 25px #0008}
+.aeronix-gauge:before{content:"";position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#172b3c,#080e15 70%);border:1px solid #38546b}
+.aeronix-gauge-inner{position:relative;z-index:1;text-align:center}
+.aeronix-gauge-value{font:600 clamp(54px,12vw,82px)/1 'Space Grotesk',sans-serif;letter-spacing:-.07em;color:#e8f6ff;text-shadow:0 0 24px #8fcdf455}
+.aeronix-gauge-unit{font:700 12px 'DM Sans',sans-serif;letter-spacing:.25em;color:#8fcdf4;margin-top:8px}
+.aeronix-gauge-caption{font-size:9px;letter-spacing:.18em;color:#7890a5;margin-top:16px}
+.aeronix-gauge-note{max-width:340px;text-align:center;color:#71869a;font-size:10px;line-height:1.6;margin:0 auto}
+
+/* AERONIX visual refresh */
+.aeronix-app{background:radial-gradient(ellipse at 82% 4%,rgba(0,194,255,.16),transparent 34%),radial-gradient(ellipse at 5% 48%,rgba(111,77,255,.12),transparent 38%),#05070d}
+.aeronix-snow i{opacity:.62;color:#b9f4ff;text-shadow:0 0 14px #32dfff,0 0 26px #6b63ff}
+.aeronix-dash-head{border-bottom:1px solid rgba(75,210,255,.24);position:relative}
+.aeronix-dash-head:after{content:"";position:absolute;left:0;bottom:-1px;width:34%;height:2px;background:linear-gradient(90deg,#35e5ff,#8b70ff,transparent);box-shadow:0 0 16px #35dfff88}
+.aeronix-wordmark{font-size:21px;letter-spacing:.25em;text-shadow:0 0 22px #42cfff55}
+.aeronix-wordmark span{color:#55e7ff}
+.aeronix-device-tag{margin-top:5px;color:#7f9db5}
+.aeronix-live-pill{border-color:#235b69;background:rgba(20,93,105,.16);box-shadow:0 0 22px #1bcfff12}
+.aeronix-welcome{padding:42px 28px 34px;margin:22px 0 18px;border:1px solid #24445b;border-radius:18px;overflow:hidden;position:relative;background:linear-gradient(112deg,rgba(13,31,46,.97),rgba(17,17,42,.86) 62%,rgba(25,19,53,.72));box-shadow:0 22px 70px #0007,inset 0 1px #ffffff12}
+.aeronix-welcome:before{content:"";position:absolute;width:300px;height:300px;right:-90px;top:-145px;border-radius:50%;background:radial-gradient(circle,#39dfff35,transparent 68%);pointer-events:none}
+.aeronix-welcome:after{content:"A";position:absolute;right:5%;top:50%;transform:translateY(-55%);font:700 clamp(150px,25vw,270px)/1 'Space Grotesk',sans-serif;color:#b8efff08;pointer-events:none}
+.aeronix-welcome h1{font-size:clamp(38px,7vw,68px);text-shadow:0 8px 35px #0008}
+.aeronix-welcome h1 span{background:linear-gradient(90deg,#65efff,#8c9aff 65%,#c09aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.aeronix-welcome p{max-width:560px}
+.aeronix-kicker{color:#69e8ff}
+.aeronix-nav{gap:9px;border-bottom-color:#24394b}
+.aeronix-nav button{border:1px solid #23384a;background:rgba(9,18,29,.72);transition:all .2s ease}
+.aeronix-nav button:hover{border-color:#55dfff;color:#d9f8ff;box-shadow:0 0 18px #3adfff20}
+.aeronix-nav button.active{border-color:#48dfff;background:linear-gradient(120deg,#123b50,#25214c);color:#e4fbff;box-shadow:0 0 22px #30dfff25,inset 0 0 18px #43cfff12}
+.aeronix-card{border-color:#294255;background:linear-gradient(145deg,rgba(15,29,43,.98),rgba(12,14,30,.97));box-shadow:0 12px 38px #0004;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.aeronix-card:hover{transform:translateY(-2px);border-color:#3a718b;box-shadow:0 18px 42px #0006,0 0 24px #31cfff12}
+.aeronix-card h2{font-size:16px}
+.aeronix-eyebrow{color:#70cde5}
+.aeronix-primary{border:0;background:linear-gradient(105deg,#65efff,#8b9cff 62%,#bd8aff);box-shadow:0 8px 26px #3cbfff30;color:#07101b;transition:transform .18s ease,filter .18s ease}
+.aeronix-primary:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1)}
+.aeronix-ghost{border-color:#3a637b;background:#102234}
+.aeronix-metric{border-color:#294154;background:linear-gradient(145deg,#0d1b29,#0a101d)}
+.aeronix-metric strong{color:#e7faff}
+.aeronix-gauge-wrap{padding:28px 10px 18px}
+.aeronix-gauge{width:min(350px,76vw);background:conic-gradient(from 220deg,#45edff 0deg,#638bff 115deg,#a06dff 210deg,#172b3c 280deg,transparent 280deg);box-shadow:0 0 65px #43dfff26,inset 0 0 25px #000a;animation:aeronix-pulse 4s ease-in-out infinite}
+.aeronix-gauge:before{inset:12px;background:radial-gradient(circle at 50% 30%,#1a3550,#080e18 72%);border:1px solid #4d7894;box-shadow:inset 0 0 35px #36cfff12}
+.aeronix-gauge-value{text-shadow:0 0 28px #56eaff77}
+.aeronix-gauge-unit{color:#69eaff}
+.aeronix-empty{border-color:#34546a;background:rgba(9,20,32,.62)}
+.aeronix-footerline{border-top-color:#24394b}
+@keyframes aeronix-pulse{0%,100%{filter:drop-shadow(0 0 0 #48dfff00)}50%{filter:drop-shadow(0 0 16px #48dfff35)}}
+@media(prefers-reduced-motion:reduce){.aeronix-gauge{animation:none}.aeronix-card,.aeronix-primary,.aeronix-nav button{transition:none}}
+
+@media(max-width:760px){.aeronix-dashboard{padding:20px 16px 38px}.aeronix-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.aeronix-welcome{align-items:flex-start;flex-direction:column}.aeronix-grid{grid-template-columns:1fr}.aeronix-card.wide{grid-column:auto}.aeronix-dash-head{align-items:flex-start;flex-direction:column}.aeronix-footerline{flex-direction:column}}
+`;
+
+const metricItems = [
+  ["Speed", "—", "km/h"], ["Battery", "—", "%"],
+  ["Motor temperature", "—", "°C"], ["Battery voltage", "—", "V"],
+  ["Current", "—", "A"], ["Power", "—", "W"],
+  ["Controller temperature", "—", "°C"], ["Distance", "—", "km"],
+];
+
+function SpeedGauge() {
+  return (
+    <div>
+      <div className="aeronix-gauge-wrap">
+        <div className="aeronix-gauge" role="img" aria-label="Geschwindigkeit: keine Messdaten verfügbar">
+          <div className="aeronix-gauge-inner">
+            <div className="aeronix-gauge-value">—</div>
+            <div className="aeronix-gauge-unit">KM/H</div>
+            <div className="aeronix-gauge-caption">LIVE SPEED</div>
+          </div>
+        </div>
+      </div>
+      <p className="aeronix-gauge-note">Noch keine bestätigten Geschwindigkeitsdaten verfügbar. Der Tacho zeigt erst einen Wert an, wenn eine unterstützte Messquelle ihn tatsächlich liefert.</p>
+    </div>
+  );
+}
+
+export default function App() {
+  const [screen, setScreen] = useState("splash");
+  const [tab, setTab] = useState("overview");
+  const [acceptedRisk, setAcceptedRisk] = useState(false);
+  const [acceptedLaw, setAcceptedLaw] = useState(false);
+  const [bluetoothState, setBluetoothState] = useState("idle");
+  const [bluetoothMessage, setBluetoothMessage] = useState("");
+  const [device, setDevice] = useState(null);
+  const bluetoothSupport = useMemo(() => getBluetoothSupport(), []);
+
+  useEffect(() => {
+    if (!device) return undefined;
+    const onDisconnected = () => {
+      setBluetoothState("idle");
+      setBluetoothMessage("Die Bluetooth-Verbindung wurde getrennt.");
+      setDevice(null);
+    };
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    return () => device.removeEventListener("gattserverdisconnected", onDisconnected);
+  }, [device]);
+
+  async function connectScooter() {
+    if (!bluetoothSupport.supported) {
+      setBluetoothState("unsupported");
+      setBluetoothMessage(bluetoothSupport.message || "Web Bluetooth wird von diesem Browser nicht unterstützt.");
+      return;
+    }
+    setBluetoothState("connecting");
+    setBluetoothMessage("Bluetooth-Geräteauswahl wird geöffnet …");
+    try {
+      const selected = await connectToZt3Candidate();
+      setDevice(selected);
+      setBluetoothState("connected");
+      setBluetoothMessage(`${selected.name || "Gerät"} ist verbunden. Telemetrie wurde noch nicht ausgelesen.`);
+    } catch (error) {
+      setBluetoothState(error?.name === "NotFoundError" ? "idle" : "error");
+      setBluetoothMessage(getBluetoothErrorMessage(error));
+    }
+  }
+
+  function disconnectScooter() {
+    if (device?.gatt?.connected) device.gatt.disconnect();
+    else {
+      setDevice(null);
+      setBluetoothState("idle");
+      setBluetoothMessage("Nicht verbunden.");
+    }
+  }
+
+  const isConnected = bluetoothState === "connected";
+
+  return (
+    <div className="aeronix-app">
+      <style>{css}</style>
+      <div className="aeronix-snow" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => <i key={i}>❄</i>)}
+      </div>
+      {screen === "splash" && <AeronixSplash onEnter={() => setScreen("notice")} />}
+      {screen === "notice" && (
+        <main className="aeronix-notice">
+          <section className="aeronix-notice-card">
+            <div className="aeronix-kicker">AERONIX · SAFETY NOTICE</div>
+            <h1>Bevor du fortfährst.</h1>
+            <p>Aeronix ist ein unabhängiges Informations- und Diagnoseprojekt für den Ninebot ZT3 Pro. Prüfe vor jeder Fahrt den Zustand deines Scooters und beachte die geltenden Vorschriften.</p>
+            <label className="aeronix-check"><input type="checkbox" checked={acceptedRisk} onChange={e => setAcceptedRisk(e.target.checked)} /><span>Ich habe den Sicherheitshinweis gelesen und verstanden, dass Änderungen am Fahrzeug Risiken verursachen und Betriebserlaubnis sowie Versicherungsschutz beeinträchtigen können.</span></label>
+            <label className="aeronix-check"><input type="checkbox" checked={acceptedLaw} onChange={e => setAcceptedLaw(e.target.checked)} /><span>Ich bestätige, dass ich das Fahrzeug nur im rechtlich zulässigen Rahmen nutze.</span></label>
+            <button className="aeronix-primary" disabled={!acceptedRisk || !acceptedLaw} onClick={() => setScreen("dashboard")}>ICH STIMME ZU <span>→</span></button>
+            <p className="aeronix-muted">Setze beide Häkchen, um fortzufahren.</p>
+          </section>
+        </main>
+      )}
+      {screen === "dashboard" && (
+        <main className="aeronix-dashboard">
+          <header className="aeronix-dash-head">
+            <div><div className="aeronix-wordmark">AERO<span>NIX</span></div><div className="aeronix-device-tag">ZT3 PRO · VEHICLE LAB</div></div>
+            <div className="aeronix-head-right">
+              <div className="aeronix-live-pill"><span className={`aeronix-dot ${isConnected ? "on" : ""}`} />{isConnected ? "DEVICE CONNECTED" : "DEVICE OFFLINE"}</div>
+              {isConnected ? <button className="aeronix-ghost" onClick={disconnectScooter}>DISCONNECT</button> : <button className="aeronix-primary" onClick={connectScooter} disabled={bluetoothState === "connecting" || !bluetoothSupport.supported}>{bluetoothState === "connecting" ? "CONNECTING…" : "CONNECT ZT3 PRO →"}</button>}
+            </div>
+          </header>
+          <section className="aeronix-welcome">
+            <div><div className="aeronix-kicker">● PERSONAL CONTROL CENTER</div><h1>YOUR RIDE.<br/><span>YOUR DATA.</span></h1><p>Live-Dashboard, Fahrzeugübersicht und Diagnose für deinen Ninebot ZT3 Pro. Es werden ausschließlich tatsächlich ausgelesene Werte als Echtzeitdaten angezeigt.</p></div>
+          </section>
+          <nav className="aeronix-nav" aria-label="AERONIX sections">
+            {[["overview","OVERVIEW"],["live","LIVE TELEMETRY"],["vehicle","VEHICLE INFO"],["settings","SETTINGS"],["diagnostics","DIAGNOSTICS"]].map(([id,label]) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}
+          </nav>
+
+          {tab === "overview" && <section className="aeronix-grid">
+            <article className="aeronix-card"><div className="aeronix-card-head"><h2>Bluetooth connection</h2><span className="aeronix-eyebrow">DEVICE LINK</span></div><p>Verbinde deinen ZT3 Pro, um die verfügbare Geräteverbindung zu prüfen.</p><div className="aeronix-status"><span className={`aeronix-status-dot ${isConnected ? "on" : ""}`} />{isConnected ? "Connected" : bluetoothState === "connecting" ? "Connecting…" : "Not connected"}</div>{!isConnected && <button className="aeronix-primary" onClick={connectScooter} disabled={bluetoothState === "connecting" || !bluetoothSupport.supported}>CONNECT SCOOTER →</button>}{bluetoothMessage && <div className="aeronix-message" role="status">{bluetoothMessage}</div>}{!bluetoothSupport.supported && <div className="aeronix-message">{bluetoothSupport.message || "Web Bluetooth wird in diesem Browser nicht unterstützt."}</div>}</article>
+            <article className="aeronix-card"><div className="aeronix-card-head"><h2>Vehicle information</h2><span className="aeronix-eyebrow">ZT3 PRO</span></div><div className="aeronix-metrics"><div className="aeronix-metric"><small>Device</small><strong>{device?.name || "Not detected"}</strong></div><div className="aeronix-metric"><small>Connection</small><strong>{isConnected ? "Active" : "Offline"}</strong></div><div className="aeronix-metric"><small>VCU</small><strong>Not read</strong></div><div className="aeronix-metric"><small>MCU</small><strong>Not read</strong></div></div></article>
+            <article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Live vehicle overview</h2><span className="aeronix-eyebrow">REAL DATA ONLY</span></div><SpeedGauge /><div className="aeronix-metrics">{metricItems.slice(1,4).map(([name,value,unit])=><div className="aeronix-metric" key={name}><small>{name}</small><strong>{value}</strong><em>{unit} · waiting for data</em></div>)}</div><div className="aeronix-empty">{isConnected ? "Bluetooth ist verbunden. Für Live-Messwerte muss das passende, dokumentierte ZT3-Telemetrieprofil ergänzt werden." : "Verbinde zuerst deinen Scooter. Noch keine Fahrzeugdaten verfügbar."}</div></article>
+          </section>}
+
+          {tab === "live" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Live telemetry</h2><span className="aeronix-eyebrow">STREAM STATUS · {isConnected ? "LINKED" : "OFFLINE"}</span></div><SpeedGauge /><div className="aeronix-metrics">{metricItems.slice(1).map(([name,value,unit])=><div className="aeronix-metric" key={name}><small>{name}</small><strong>{value}</strong><em>{unit} · no sensor data</em></div>)}</div><div className="aeronix-empty">{isConnected ? "Geräteverbindung erkannt – es werden noch keine Messwerte vom Controller geliefert." : "Keine Verbindung. Verbinde den ZT3 Pro, um die verfügbare Telemetrie prüfen zu können."}</div></article></section>}
+
+          {tab === "vehicle" && <section className="aeronix-grid"><article className="aeronix-card"><h2>Vehicle identity</h2><div className="aeronix-setting-row"><div><strong>Model</strong><small>Ninebot ZT3 Pro</small></div><span className="aeronix-lock">PROJECT TARGET</span></div><div className="aeronix-setting-row"><div><strong>Bluetooth name</strong><small>{device?.name || "Not detected"}</small></div></div><div className="aeronix-setting-row"><div><strong>VCU firmware</strong><small>Not read from device</small></div></div><div className="aeronix-setting-row"><div><strong>MCU firmware</strong><small>Not read from device</small></div></div></article><article className="aeronix-card"><h2>Battery & motor</h2><p>Spannung, Strom, Temperatur und Leistungswerte erscheinen hier erst, wenn sie über eine bestätigte Telemetrie-Schnittstelle ausgelesen werden können.</p><div className="aeronix-empty">No verified sensor values available</div></article></section>}
+
+          {tab === "settings" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Vehicle settings</h2><span className="aeronix-eyebrow">PROJECT INTERFACE</span></div><p>Die Oberfläche ist für die Darstellung von Fahrzeugparametern vorbereitet. Werte werden nicht an den Controller geschrieben.</p>{[["Current / Ampere","Motorstrom- und Batteriestromwerte – nur Anzeige"],["Motor parameters","Verfügbare Motorinformationen – nur Anzeige"],["Speed profile","Geschwindigkeitsstatus – nur Anzeige"],["Controller configuration","Controller- und Firmwareinformationen – nur Anzeige"]].map(([title,desc])=><div className="aeronix-setting-row" key={title}><div><strong>{title}</strong><small>{desc}</small></div><span className="aeronix-lock">READ ONLY</span></div>)}<div className="aeronix-message">Schreibfunktionen und Änderungen an Stromgrenzen, Leistungs- oder Geschwindigkeitsparametern sind in dieser Version nicht aktiv.</div></article></section>}
+
+          {tab === "diagnostics" && <section className="aeronix-grid"><article className="aeronix-card wide"><div className="aeronix-card-head"><h2>Diagnostics</h2><span className="aeronix-eyebrow">HEALTH MONITOR</span></div><p>Diagnosewerte und Fehlercodes werden erst angezeigt, wenn der Scooter sie über eine unterstützte Schnittstelle bereitstellt.</p><div className="aeronix-status"><span className="aeronix-status-dot"/>No diagnostic data received</div><div className="aeronix-empty">Keine Fehlercodes oder Temperaturwarnungen ausgelesen. Das bedeutet nicht, dass der Scooter fehlerfrei ist.</div></article></section>}
+
+          <footer className="aeronix-footerline"><span>AERONIX © 2026</span><span>INDEPENDENT ZT3 PRO PROJECT · NOT AFFILIATED WITH SEGWAY</span></footer>
+        </main>
+      )}
+    </div>
+  );
+}
