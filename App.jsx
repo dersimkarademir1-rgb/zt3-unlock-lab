@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
+import {import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
   Activity, Battery, Bluetooth, CheckCircle2, ChevronRight, CircleAlert,
   Cpu, Gauge, Info, LayoutDashboard, Lightbulb, Radio, RefreshCw,
   Settings2, ShieldCheck, Thermometer, Unplug, Wifi, Zap
