@@ -1,225 +1,264 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  Activity, Gauge, SlidersHorizontal, Sparkles,
-  RotateCcw, ShieldCheck, Battery, Thermometer,
-  Zap, Radio
+  Activity, Battery, Thermometer, Zap, Cpu,
+  ShieldCheck, Play, Pause, RotateCcw, X,
+  CheckCircle2, Loader2, AlertTriangle, Gauge
 } from "lucide-react";
 
-const CSS = `
-.lab-wrap{display:grid;gap:14px;color:#e8f4fc}
-.lab-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:4px 0}
-.lab-intro h2{font:600 clamp(23px,3vw,31px) 'Space Grotesk';letter-spacing:-.05em;margin:8px 0 5px}
-.lab-intro p{margin:0;color:#879aaa;font-size:11px;line-height:1.6}
-.lab-demo-pill,.lab-live-tag{display:inline-flex;align-items:center;gap:7px;border:1px solid #31516a;border-radius:20px;padding:8px 11px;color:#a8dafa;font:8px monospace;letter-spacing:.13em;white-space:nowrap}
-.lab-demo-pill span,.lab-live-tag span{width:6px;height:6px;border-radius:50%;background:#75d8b1;box-shadow:0 0 10px #75d8b1}
-.lab-hero{padding:20px 22px;position:relative;overflow:hidden}
-.lab-hero:after{content:"";position:absolute;width:280px;height:280px;right:-110px;top:-180px;border-radius:50%;background:var(--lab-accent);opacity:.09;filter:blur(55px);pointer-events:none}
-.lab-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.lab-hero-top h3{font:600 19px 'Space Grotesk';margin:7px 0 0}
-.lab-cockpit{display:flex;align-items:center;gap:35px;padding:22px 10px 15px}
-.lab-gauge{width:180px;height:180px;flex:0 0 auto;padding:8px;border-radius:50%;background:conic-gradient(var(--lab-accent) var(--progress),#233744 0);box-shadow:0 0 35px color-mix(in srgb,var(--lab-accent) 20%,transparent);animation:lab-pulse 4s infinite}
-.lab-gauge-inner{width:100%;height:100%;border:1px solid #2c4556;border-radius:50%;background:radial-gradient(circle at 50% 30%,#1b2c3a,#080e14 72%);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.lab-gauge-inner span,.lab-gauge-inner small{font:8px monospace;letter-spacing:.15em;color:#8aa8bd}
-.lab-gauge-inner b{font:600 58px/.98 'Space Grotesk';letter-spacing:-.08em;margin:6px 0}
-.lab-stats{display:grid;grid-template-columns:repeat(3,minmax(90px,1fr));gap:22px;flex:1}
-.lab-stats>div{display:grid;gap:7px}
-.lab-stats span{font:8px monospace;letter-spacing:.14em;color:#8199ab}
-.lab-stats b{font:600 25px 'Space Grotesk'}
-.lab-stats b small{font:10px 'DM Sans';color:#8ba1b2}
-.lab-stats i{height:5px;border-radius:5px;background:#243642;overflow:hidden}
-.lab-stats i em{display:block;height:100%;border-radius:5px;background:var(--lab-accent);transition:width .3s}
-.lab-muted{font-size:9px;color:#71889a}
-.lab-preview-note{display:flex;align-items:center;gap:9px;border-top:1px solid #20313e;padding-top:13px;color:#91a9ba;font-size:9px}
-.lab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.lab-card{padding:20px;min-width:0}
-.lab-card .panel-top{margin-bottom:17px}
-.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mode-tile{min-height:77px;display:grid;grid-template-columns:12px 1fr;grid-template-rows:auto auto;align-content:center;column-gap:9px;row-gap:4px;text-align:left;padding:11px;border:1px solid #293c49;border-radius:9px;background:#0d1720;color:#e8f4fc;transition:.2s;cursor:pointer}
-.mode-tile:hover,.mode-tile.active{border-color:var(--mode-color);background:color-mix(in srgb,var(--mode-color) 9%,#0d1720);transform:translateY(-1px)}
-.mode-dot{grid-row:1/3;align-self:center;width:8px;height:8px;border-radius:50%;background:var(--mode-color);box-shadow:0 0 12px var(--mode-color)}
-.mode-tile b{font:600 10px 'Space Grotesk';letter-spacing:.12em}
-.mode-tile small{font-size:8px;color:#7f93a3}
-.lab-control{margin-top:20px}
-.lab-control-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.lab-control-head label{font-size:10px;color:#b9c9d5}
-.lab-control-head b{font:600 11px monospace;color:var(--lab-accent)}
-.lab-control input[type=range]{width:100%;accent-color:var(--lab-accent);cursor:pointer}
-.lab-scale{display:flex;justify-content:space-between;color:#637c8e;font:8px monospace;letter-spacing:.1em;margin-top:5px}
-.field-value{display:flex;align-items:flex-end;justify-content:space-between;margin:24px 0 14px;gap:12px}
-.field-value b{font:600 46px/.9 'Space Grotesk';letter-spacing:-.06em;color:#e8f4fc}
-.field-value b small{font-size:16px;color:var(--lab-accent)}
-.field-value span{font:8px monospace;letter-spacing:.1em;color:#d9b77d}
-.field-range{width:100%;height:8px;appearance:none;border-radius:8px;background:linear-gradient(90deg,#4c9fdb,var(--lab-accent));outline:none;cursor:pointer}
-.field-range::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:#e8f7ff;border:4px solid var(--lab-accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--lab-accent) 18%,transparent),0 0 17px var(--lab-accent)}
-.field-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#e8f7ff;border:4px solid var(--lab-accent)}
-.field-ticks{display:flex;justify-content:space-between;margin-top:12px;color:#8197a8;font:8px monospace}
-.field-track-caption{display:flex;align-items:center;gap:8px;margin-top:17px;color:#88a0b2;font-size:9px}
-.field-track-dot{width:7px;height:7px;border-radius:50%;background:var(--lab-accent);box-shadow:0 0 10px var(--lab-accent)}
-.lab-warning{display:flex;gap:9px;margin-top:17px;padding:11px;border:1px solid #59482d;border-radius:8px;background:#241d14;color:#c5a979;font-size:9px;line-height:1.6}
-.lab-color-row{display:flex;align-items:center;gap:10px;margin-top:17px;color:#8fa4b4;font-size:9px;flex-wrap:wrap}
-.lab-color-row>span{margin-right:auto}
-.color-dot{width:17px;height:17px;border-radius:50%;border:2px solid #101820;outline:1px solid transparent;cursor:pointer}
-.color-dot.chosen{outline-color:#e5f4ff;transform:scale(1.13)}
-.lab-telemetry{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.lab-telemetry-item{padding:12px;border:1px solid #223441;border-radius:9px;background:linear-gradient(145deg,#101d28,#0b131b);display:grid;gap:7px;min-width:0}
-.lab-telemetry-item span{font:8px monospace;letter-spacing:.1em;color:#829aaa}
-.lab-telemetry-item strong{font:600 19px 'Space Grotesk'}
-.lab-telemetry-item small{font-size:8px;color:#71889a}
-.lab-bottom-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;border:1px solid #223441;border-radius:10px;background:#0c151e}
-.lab-bottom-row>div{display:flex;align-items:center;gap:10px;color:var(--lab-accent)}
-.lab-bottom-row>div span{display:grid;gap:4px}
-.lab-bottom-row b{font-size:10px;color:#d5e2eb}
-.lab-bottom-row small{font-size:8px;color:#7f94a4}
-.lab-bottom-row button{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
-@keyframes lab-pulse{50%{filter:brightness(1.15);transform:scale(1.012)}}
-@media(max-width:850px){.lab-grid{grid-template-columns:1fr}}
-@media(max-width:600px){
-.lab-intro{align-items:flex-start;flex-direction:column}
-.lab-cockpit{flex-direction:column;align-items:center;gap:20px}
-.lab-gauge{width:158px;height:158px}
-.lab-gauge-inner b{font-size:50px}
-.lab-stats{width:100%;gap:10px}
-.lab-stats b{font-size:20px}
-.lab-card{padding:15px}
-.field-ticks{font-size:7px}
-.lab-bottom-row{align-items:flex-start;flex-wrap:wrap}
-.lab-telemetry{grid-template-columns:1fr 1fr}
-.lab-telemetry-item:last-child{grid-column:1/-1}
+const styles = `
+.aeronix-lab{color:#eaf4ff;display:grid;gap:15px;font-family:inherit;min-width:0}
+.aeronix-lab *{box-sizing:border-box}
+.aeronix-lab .panel{background:linear-gradient(145deg,#101d2a,#09121b);border:1px solid #253b4d;border-radius:13px;padding:17px;min-width:0}
+.aeronix-lab .eyebrow{font:9px monospace;letter-spacing:2px;color:#75bfe9}
+.aeronix-lab h2{font-size:27px;margin:8px 0 5px;letter-spacing:-1px}
+.aeronix-lab h3{font-size:16px;margin:6px 0 16px}
+.aeronix-lab p{font-size:11px;color:#91a7b9;line-height:1.6;margin:0}
+.aeronix-lab .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.aeronix-lab .tag{font:9px monospace;color:#85d5ff;border:1px solid #31546c;border-radius:30px;padding:8px 11px}
+.aeronix-lab .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.aeronix-lab .stat{background:#0b1722;border:1px solid #233b4c;border-radius:9px;padding:12px;min-width:0}
+.aeronix-lab .stat span{font:9px monospace;color:#89a3b8;display:block;margin-bottom:9px}
+.aeronix-lab .stat strong{font-size:22px;letter-spacing:-1px;overflow-wrap:anywhere}
+.aeronix-lab .stat small{font-size:10px;color:#8da5b8}
+.aeronix-lab .meter{height:5px;background:#243744;border-radius:9px;margin-top:10px;overflow:hidden}
+.aeronix-lab .meter i{height:100%;display:block;background:linear-gradient(90deg,#398ac5,#8bdcff);border-radius:9px;transition:width .3s}
+.aeronix-lab .control{margin-top:19px}
+.aeronix-lab .control-head{display:flex;justify-content:space-between;gap:10px;font-size:11px;margin-bottom:11px}
+.aeronix-lab .control-head strong{color:#80ceff;font-family:monospace}
+.aeronix-lab input[type=range]{width:100%;accent-color:#69c7ff;cursor:pointer}
+.aeronix-lab .scale{display:flex;justify-content:space-between;color:#7891a5;font:9px monospace;margin-top:8px}
+.aeronix-lab .bigvalue{font-size:47px;font-weight:700;letter-spacing:-3px;color:#86d3ff}
+.aeronix-lab .bigvalue small{font-size:15px;color:#91aabd}
+.aeronix-lab .warning{display:flex;gap:9px;background:#241e15;border:1px solid #66502e;border-radius:8px;padding:11px;color:#d7bd91;font-size:10px;line-height:1.5;margin-top:15px}
+.aeronix-lab .safe{display:flex;gap:8px;color:#94b6a8;font-size:10px;margin-top:14px;line-height:1.5}
+.aeronix-lab .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.aeronix-lab .mode{padding:12px;border:1px solid #304658;border-radius:8px;background:#0b1722;color:#dcecff;text-align:left;cursor:pointer}
+.aeronix-lab .mode.active{border-color:#70caff;background:#122b3e}
+.aeronix-lab .mode b{display:block;font-size:10px;margin-bottom:5px}
+.aeronix-lab .mode small{font-size:9px;color:#8ca5b9}
+.aeronix-lab .flash{position:relative;overflow:hidden}
+.aeronix-lab .flash.running{border-color:#398cc0;box-shadow:0 0 30px #328ac020}
+.aeronix-lab .flash.cancelled{border-color:#a34e58;animation:labglitch .3s linear 2}
+.aeronix-lab .flash.complete{border-color:#388e72}
+.aeronix-lab .flashbar{height:11px;border-radius:20px;background:#1d3040;overflow:hidden;margin:17px 0 10px}
+.aeronix-lab .flashbar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#3389c9,#8de0ff);box-shadow:0 0 15px #65caff;transition:width .3s}
+.aeronix-lab .flashvalue{font-size:45px;font-weight:700;letter-spacing:-3px;color:#83d2ff}
+.aeronix-lab .logs{display:grid;gap:10px;margin-top:18px}
+.aeronix-lab .log{display:flex;align-items:center;gap:9px;color:#a6bac9;font-size:10px}
+.aeronix-lab .log svg{width:15px;height:15px;flex-shrink:0}
+.aeronix-lab .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.aeronix-lab button.action{flex:1;min-width:110px;min-height:39px;border:1px solid #37617c;background:#10273a;color:#ccecff;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:10px;cursor:pointer}
+.aeronix-lab button.primary{background:linear-gradient(110deg,#176a9e,#258fc9);border-color:#4caee7;color:white}
+.aeronix-lab button.danger{border-color:#85434b;background:#2b151c;color:#ffb5bb}
+.aeronix-lab button:disabled{opacity:.4;cursor:not-allowed}
+.aeronix-lab .status{font:9px monospace;letter-spacing:1px;padding:7px 10px;border-radius:20px;background:#142b3b;color:#8bd5ff}
+.aeronix-lab .flash-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+@keyframes labglitch{0%{transform:translateX(0);filter:none}25%{transform:translateX(-2px);filter:hue-rotate(35deg)}50%{transform:translateX(2px);filter:brightness(1.5)}100%{transform:translateX(0);filter:none}}
+@media(max-width:540px){
+ .aeronix-lab .panel{padding:14px}
+ .aeronix-lab .grid{grid-template-columns:1fr 1fr}
+ .aeronix-lab .stat:last-child{grid-column:1/-1}
+ .aeronix-lab h2{font-size:23px}
+ .aeronix-lab .bigvalue{font-size:40px}
 }
 `;
 
-const MODES = [
-  {id:"calm",name:"CALM",detail:"Ruhige Cockpit-Ansicht",color:"#8ce0c0"},
-  {id:"daily",name:"DAILY",detail:"Ausgewogene Demo-Ansicht",color:"#82caff"},
-  {id:"sport",name:"SPORT",detail:"Dynamische Demo-Ansicht",color:"#c5a6ff"},
-  {id:"custom",name:"CUSTOM",detail:"Eigene Darstellung",color:"#ffc78a"}
+const stages = [
+  "Demo-Engine initialisieren",
+  "Demo-Paket vorbereiten",
+  "Integritätsprüfung simulieren",
+  "Virtuellen Flash-Vorgang simulieren",
+  "Demo-Abschluss vorbereiten"
 ];
 
-const COLORS = ["#82caff","#8ce0c0","#c5a6ff","#ffc78a","#ff8e9e"];
-
-export default function DemoLab({vehicle="G3 MAX"}) {
-  const [mode,setMode] = useState("daily");
-  const [fieldVisual,setFieldVisual] = useState(30);
+export default function AeronixInteractiveLab({vehicle = "G3 MAX"}) {
+  const [selectedVehicle,setSelectedVehicle] = useState(vehicle);
+  const [field,setField] = useState(60);
+  const [slew,setSlew] = useState(50);
   const [response,setResponse] = useState(55);
-  const [regen,setRegen] = useState(25);
-  const [slewVisual,setSlewVisual] = useState(50);
-  const [accent,setAccent] = useState("#82caff");
-  const [running,setRunning] = useState(true);
-  const [tick,setTick] = useState(0);
+  const [mode,setMode] = useState("DAILY");
+  const [battery,setBattery] = useState(88);
+  const [temperature,setTemperature] = useState(42);
+  const [progress,setProgress] = useState(0);
+  const [flashState,setFlashState] = useState("idle");
+  const [paused,setPaused] = useState(false);
 
   useEffect(()=>{
-    if(!running) return undefined;
-    const timer = window.setInterval(()=>setTick(v=>v+1),1400);
-    return ()=>window.clearInterval(timer);
-  },[running]);
+    if(flashState !== "running" || paused) return;
+    const timer = setInterval(()=>{
+      setProgress(old=>{
+        const next=Math.min(100,old+2);
+        if(next>=100) setFlashState("complete");
+        return next;
+      });
+    },180);
+    return ()=>clearInterval(timer);
+  },[flashState,paused]);
 
-  const active = MODES.find(m=>m.id===mode) || MODES[1];
-  const preview = useMemo(()=>Math.round(response*.6+regen*.4),[response,regen]);
+  useEffect(()=>{
+    if(flashState !== "running") return;
+    const timer=setInterval(()=>{
+      setTemperature(value=>Math.min(68,Math.max(38,value+(Math.random()>.5?1:-1))));
+    },1200);
+    return ()=>clearInterval(timer);
+  },[flashState]);
 
-  const telemetry = useMemo(()=>({
-    speed:Math.max(12,Math.min(42,Math.round(18+preview/5+Math.sin(tick*.7)*3))),
-    battery:Math.max(72,86-Math.floor(tick/5)),
-    temperature:Math.round(31+Math.abs(Math.sin(tick*.45))*8),
-    progress:Math.min(100,48+preview/2)
-  }),[preview,tick]);
+  const startFlash=()=>{
+    setProgress(0);
+    setPaused(false);
+    setTemperature(42);
+    setFlashState("running");
+  };
 
-  function reset(){
-    setMode("daily");
-    setFieldVisual(30);
+  const cancelFlash=()=>{
+    setFlashState("cancelled");
+    setPaused(false);
+  };
+
+  const reset=()=>{
+    setProgress(0);
+    setFlashState("idle");
+    setPaused(false);
+    setTemperature(42);
+    setBattery(88);
+    setField(60);
+    setSlew(50);
     setResponse(55);
-    setRegen(25);
-    setSlewVisual(50);
-    setAccent("#82caff");
-    setRunning(true);
-    setTick(0);
-  }
+    setMode("DAILY");
+  };
 
-  return <>
-    <style>{CSS}</style>
-    <section className="lab-wrap" style={{"--lab-accent":accent}}>
-      <div className="lab-intro">
-        <div>
-          <div className="eyebrow"><span className="eyebrow-line"/> AERONIX INTERACTIVE LAB</div>
-          <h2>Dein Cockpit. Dein Look.</h2>
-          <p>Interaktive Oberfläche mit animierten Beispieldaten. Alle Regler verändern ausschließlich diese Vorschau.</p>
-        </div>
-        <span className="lab-demo-pill"><span/> DEMO ONLY</span>
-      </div>
+  const stageIndex=Math.min(stages.length-1,Math.floor(progress/21));
+  const statusText={
+    idle:"READY",
+    running:paused?"PAUSED":"SIMULATION RUNNING",
+    cancelled:"CANCELLED",
+    complete:"DEMO COMPLETE"
+  }[flashState];
 
-      <article className="panel lab-hero">
-        <div className="lab-hero-top">
-          <div><span className="eyebrow">COCKPIT PREVIEW · {vehicle}</span><h3>{active.name} MODE</h3></div>
-          <div className="lab-live-tag"><span/>{running?"PREVIEW ACTIVE":"PREVIEW PAUSED"}</div>
-        </div>
-        <div className="lab-cockpit">
-          <div className="lab-gauge" style={{"--progress":`${telemetry.progress}%`}}>
-            <div className="lab-gauge-inner">
-              <span>DEMO SPEED</span><b>{telemetry.speed}</b><small>KM/H · SIMULIERT</small>
+  return (
+    <>
+      <style>{styles}</style>
+      <main className="aeronix-lab">
+        <header className="top">
+          <div>
+            <div className="eyebrow">AERONIX / PERFORMANCE SYSTEM</div>
+            <h2>Interactive Lab</h2>
+            <p>Dashboard, Visualizer und virtueller Flash-Simulator.</p>
+          </div>
+          <span className="tag">● DEMO ONLY</span>
+        </header>
+
+        <section className="panel">
+          <div className="top">
+            <div><div className="eyebrow">VEHICLE CONFIGURATION</div><h3>{selectedVehicle}</h3></div>
+            <Cpu color="#80cfff"/>
+          </div>
+          <div className="modes">
+            {["ZT3 PRO","G3 MAX"].map(v=>
+              <button key={v} className={"mode "+(selectedVehicle===v?"active":"")} onClick={()=>setSelectedVehicle(v)}>
+                <b>{v}</b><small>Demo-Profil auswählen</small>
+              </button>
+            )}
+          </div>
+        </section>
+
+        <section className="grid">
+          <div className="stat"><span><Battery size={12}/> BATTERY</span><strong>{battery}%</strong><div className="meter"><i style={{width:battery+"%"}}/></div></div>
+          <div className="stat"><span><Thermometer size={12}/> MOTOR TEMP</span><strong>{temperature}°<small>C</small></strong><div className="meter"><i style={{width:temperature+"%"}}/></div></div>
+          <div className="stat"><span><Activity size={12}/> LOAD</span><strong>{Math.round(30+response*.35)}<small>%</small></strong><div className="meter"><i style={{width:(30+response*.35)+"%"}}/></div></div>
+        </section>
+
+        <section className="panel">
+          <div className="eyebrow">FIELD WEAKENING / VISUALIZER</div>
+          <h3>Field-Weakening Control</h3>
+          <div className="bigvalue">{field}<small> / 100</small></div>
+          <div className="control">
+            <div className="control-head"><label>Demo-Regler</label><strong>{field}%</strong></div>
+            <input aria-label="Field Weakening Demo" type="range" min="0" max="100" value={field} onChange={e=>setField(+e.target.value)}/>
+            <div className="scale"><span>MIN</span><span>50</span><span>MAX</span></div>
+          </div>
+          <div className="meter"><i style={{width:field+"%"}}/></div>
+          <div className="safe"><ShieldCheck size={15}/> Nur eine grafische Simulation. Keine echten Motorparameter oder Controller-Befehle.</div>
+        </section>
+
+        <section className="panel">
+          <div className="eyebrow">RIDE RESPONSE</div>
+          <h3>Interactive Controls</h3>
+          <div className="modes">
+            {["CALM","DAILY","SPORT","CUSTOM"].map(v=>
+              <button key={v} className={"mode "+(mode===v?"active":"")} onClick={()=>setMode(v)}>
+                <b>{v}</b><small>Nur Demo-Profil</small>
+              </button>
+            )}
+          </div>
+          <div className="control">
+            <div className="control-head"><label>Response Visualizer</label><strong>{response}%</strong></div>
+            <input aria-label="Response Visualizer" type="range" min="0" max="100" value={response} onChange={e=>setResponse(+e.target.value)}/>
+            <div className="scale"><span>SOFT</span><span>SMOOTH</span><span>QUICK</span></div>
+          </div>
+          <div className="control">
+            <div className="control-head"><label>Current-Slew Visualizer</label><strong>{slew}%</strong></div>
+            <input aria-label="Current Slew Visualizer" type="range" min="0" max="100" value={slew} onChange={e=>setSlew(+e.target.value)}/>
+            <div className="scale"><span>SMOOTH</span><span>MID</span><span>FAST</span></div>
+          </div>
+        </section>
+
+        <section className={"panel flash "+flashState}>
+          <div className="top">
+            <div>
+              <div className="eyebrow">AERONIX FLASH ENGINE</div>
+              <h3>Firmware Flash Simulator</h3>
             </div>
-          </div>
-          <div className="lab-stats">
-            <div><span>BATTERY</span><b>{telemetry.battery}<small>%</small></b><i><em style={{width:`${telemetry.battery}%`}}/></i></div>
-            <div><span>MOTOR STATUS</span><b>{telemetry.temperature}<small> °C</small></b><small className="lab-muted">Beispieltemperatur</small></div>
-            <div><span>MODE</span><b>{active.name}</b><small className="lab-muted">Nur visuelle Auswahl</small></div>
-          </div>
-        </div>
-        <div className="lab-preview-note"><ShieldCheck size={15}/> Keine Verbindung zur Motorsteuerung. Es werden keine Controller-Befehle gesendet.</div>
-      </article>
-
-      <div className="lab-telemetry">
-        <div className="lab-telemetry-item"><span><Gauge size={12}/> SIM SPEED</span><strong>{telemetry.speed} km/h</strong><small>Animierter Demo-Wert</small></div>
-        <div className="lab-telemetry-item"><span><Battery size={12}/> BATTERY</span><strong>{telemetry.battery}%</strong><small>Fiktive Anzeige</small></div>
-        <div className="lab-telemetry-item"><span><Thermometer size={12}/> TEMP</span><strong>{telemetry.temperature} °C</strong><small>Keine echte Messung</small></div>
-      </div>
-
-      <div className="lab-grid">
-        <article className="panel lab-card">
-          <div className="panel-top"><div><div className="eyebrow">RIDE PROFILES</div><h2>Fahrmodi</h2></div><Gauge size={18}/></div>
-          <div className="mode-grid">
-            {MODES.map(m=><button key={m.id} type="button" className={mode===m.id?"mode-tile active":"mode-tile"} style={{"--mode-color":m.color}} onClick={()=>{setMode(m.id);setAccent(m.color);}}>
-              <span className="mode-dot"/><b>{m.name}</b><small>{m.detail}</small>
-            </button>)}
+            <span className="status">{statusText}</span>
           </div>
 
-          <div className="lab-control">
-            <div className="lab-control-head"><label>Reaktions-Animation</label><b>{response}%</b></div>
-            <input type="range" min="0" max="100" value={response} onChange={e=>setResponse(Number(e.target.value))}/>
-            <div className="lab-scale"><span>SOFT</span><span>SMOOTH</span><span>QUICK</span></div>
-          </div>
-          <div className="lab-control">
-            <div className="lab-control-head"><label>Rekuperations-Anzeige</label><b>{regen}%</b></div>
-            <input type="range" min="0" max="100" value={regen} onChange={e=>setRegen(Number(e.target.value))}/>
-            <div className="lab-scale"><span>LOW</span><span>MID</span><span>HIGH</span></div>
-          </div>
-          <div className="lab-control">
-            <div className="lab-control-head"><label>Current-Slew Visualizer</label><b>{slewVisual}%</b></div>
-            <input type="range" min="0" max="100" value={slewVisual} onChange={e=>setSlewVisual(Number(e.target.value))}/>
-            <div className="lab-scale"><span>SOFT CURVE</span><span>MEDIUM</span><span>FAST CURVE</span></div>
-          </div>
-        </article>
+          <p>Virtueller Flash-Ablauf mit animierter Fortschrittsanzeige und abbrechbarer Demo. Es wird keine Firmware übertragen.</p>
 
-        <article className="panel lab-card">
-          <div className="panel-top"><div><div className="eyebrow">FIELD VISUALIZER</div><h2>Field-Weakening Vorschau</h2></div><SlidersHorizontal size={18}/></div>
-          <div className="field-value"><b>{fieldVisual}<small> A</small></b><span>DEMO-WERT · NICHT AKTIV</span></div>
-          <input className="field-range" type="range" min="25" max="32" step="1" value={fieldVisual} onChange={e=>setFieldVisual(Number(e.target.value))}/>
-          <div className="field-ticks">{[25,26,27,28,29,30,31,32].map(v=><span key={v}>{v} A</span>)}</div>
-          <div className="field-track-caption"><span className="field-track-dot"/>Vorschau-Regler · nur grafische Demonstration</div>
-          <div className="lab-warning"><Activity size={15}/> Diese Skala ist ausschließlich eine UI-Demonstration. Sie stellt keine Controller-Empfehlung dar und sendet keine Werte an den Scooter.</div>
-          <div className="lab-color-row">
-            <span>Akzentfarbe</span>
-            {COLORS.map(c=><button key={c} type="button" aria-label="Akzentfarbe wählen" className={accent===c?"color-dot chosen":"color-dot"} style={{background:c}} onClick={()=>setAccent(c)}/>)}
+          <div style={{marginTop:20}}>
+            <div className="top">
+              <span className="eyebrow">SIMULATION PROGRESS</span>
+              <strong className="flashvalue">{progress}%</strong>
+            </div>
+            <div className="flashbar"><i style={{width:progress+"%"}}/></div>
+            <div className="scale"><span>START</span><span>PROCESS</span><span>FINISH</span></div>
           </div>
-        </article>
-      </div>
 
-      <div className="lab-bottom-row">
-        <div><Sparkles size={16}/><span><b>Live UI Preview</b><small>Alle Werte sind simuliert.</small></span></div>
-        <div>
-          <button type="button" className="outline-btn" onClick={()=>setRunning(v=>!v)}><Radio size={14}/>{running?"Pause":"Start"}</button>
-          <button type="button" className="outline-btn" onClick={reset}><RotateCcw size={14}/> Zurücksetzen</button>
-        </div>
-      </div>
-    </section>
-  </>;
+          <div className="logs">
+            {stages.map((stage,index)=>{
+              const done=flashState==="complete" || (flashState==="running" && index<stageIndex) || (flashState==="cancelled" && index<stageIndex);
+              const active=flashState==="running" && index===stageIndex;
+              return <div className="log" key={stage}>
+                {done?<CheckCircle2 color="#70d9ae"/>:active?<Loader2 color="#75cfff" className="spin"/>:<Activity color="#526a7c"/>}
+                <span>{stage}</span>
+                {active&&<span style={{marginLeft:"auto",color:"#78cfff"}}>ACTIVE</span>}
+              </div>;
+            })}
+          </div>
+
+          {flashState==="cancelled"&&<div className="warning"><X size={15}/> DEMO ABGEBROCHEN – Der virtuelle Vorgang wurde gestoppt. Es wurde nichts auf einen Scooter geschrieben.</div>}
+          {flashState==="complete"&&<div className="safe"><CheckCircle2 size={16}/> Simulation erfolgreich beendet. Kein echter Flash-Vorgang durchgeführt.</div>}
+
+          <div className="flash-footer">
+            <span className="eyebrow">TARGET: {selectedVehicle} · VIRTUAL</span>
+            <span className="eyebrow">NO HARDWARE CONNECTION</span>
+          </div>
+
+          <div className="actions">
+            {flashState==="idle"||flashState==="cancelled"||flashState==="complete"?
+              <button className="action primary" onClick={startFlash}><Play size={14}/> Demo starten</button>:
+              <>
+                <button className="action" onClick={()=>setPaused(v=>!v)}>{paused?<Play size={14}/>:<Pause size={14}/>} {paused?"Fortsetzen":"Pause"}</button>
+                <button className="action danger" onClick={cancelFlash}><X size={14}/> Abbrechen</button>
+              </>
+            }
+            <button className="action" onClick={reset}><RotateCcw size={14}/> Reset</button>
+          </div>
+        </section>
+
+        <div className="warning"><AlertTriangle size={15}/> Sämtliche Anzeigen, Profile und Flash-Abläufe sind Demos. Keine Bluetooth-Verbindung, keine Firmware-Übertragung und keine Änderung am Scooter.</div>
+      </main>
+    </>
+  );
 }
+
