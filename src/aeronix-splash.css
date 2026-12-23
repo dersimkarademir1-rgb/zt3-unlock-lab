@@ -1,13 +1,31 @@
 
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
 .aeronix-splash {
+  width: 100%;
   min-height: 100vh;
   min-height: 100svh;
+  max-height: 100svh;
   overflow: hidden;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 28px 6%;
+  padding: 22px 5%;
   color: #f5f7fb;
   background:
     radial-gradient(ellipse at 70% 55%, rgba(0, 130, 255, .13), transparent 42%),
@@ -23,6 +41,7 @@
   gap: 18px;
   position: relative;
   z-index: 3;
+  flex-shrink: 0;
 }
 
 .aeronix-brand {
@@ -53,12 +72,14 @@
 
 .aeronix-hero {
   width: 100%;
-  max-width: 1350px;
+  max-width: 1250px;
+  min-height: 0;
+  flex: 1;
   margin: auto;
   display: grid;
   grid-template-columns: .8fr 1.5fr;
   align-items: center;
-  gap: 25px;
+  gap: 20px;
 }
 
 .aeronix-intro {
@@ -74,11 +95,11 @@
 }
 
 .aeronix-intro h1 {
-  margin: 22px 0;
-  font-size: clamp(58px, 8vw, 112px);
-  line-height: .83;
+  margin: 18px 0;
+  font-size: clamp(52px, 7vw, 100px);
+  line-height: .86;
   font-weight: 950;
-  letter-spacing: -7px;
+  letter-spacing: -5px;
 }
 
 .aeronix-intro h1 span {
@@ -87,14 +108,16 @@
 
 .aeronix-intro p {
   color: #8795a8;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.8;
 }
 
 .aeronix-vehicle {
   position: relative;
+  width: 100%;
   min-width: 0;
-  min-height: 390px;
+  min-height: 0;
+  height: min(390px, 55vh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -102,25 +125,27 @@
 
 .aeronix-image-glow {
   position: absolute;
-  width: 75%;
-  height: 35%;
+  width: 65%;
+  height: 30%;
   bottom: 23%;
   border-radius: 50%;
   background: #087fff;
-  filter: blur(100px);
+  filter: blur(85px);
   opacity: .18;
 }
 
 .aeronix-scooter-image {
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 850px;
-  max-height: 410px;
+  display: block;
+  width: 82%;
+  max-width: 650px;
+  height: auto;
+  max-height: 290px;
   object-fit: contain;
   user-select: none;
   animation: aeronix-reveal .65s ease both;
-  filter: drop-shadow(0 25px 35px rgba(0, 0, 0, .45));
+  filter: drop-shadow(0 20px 25px rgba(0, 0, 0, .45));
 }
 
 @keyframes aeronix-reveal {
@@ -138,7 +163,7 @@
   position: absolute;
   z-index: 2;
   left: 7%;
-  bottom: 2%;
+  bottom: 1%;
   pointer-events: none;
 }
 
@@ -149,8 +174,8 @@
 }
 
 .aeronix-vehicle-label h2 {
-  margin: 7px 0 3px;
-  font-size: clamp(28px, 4vw, 45px);
+  margin: 6px 0 3px;
+  font-size: clamp(25px, 3.5vw, 40px);
   font-weight: 900;
   letter-spacing: 2px;
 }
@@ -165,14 +190,14 @@
 .aeronix-arrow {
   position: absolute;
   z-index: 4;
-  top: 45%;
-  width: 42px;
-  height: 42px;
+  top: 43%;
+  width: 40px;
+  height: 40px;
   border: 1px solid rgba(120, 160, 210, .3);
   border-radius: 50%;
   color: white;
-  background: rgba(10, 20, 35, .7);
-  font-size: 28px;
+  background: rgba(10, 20, 35, .8);
+  font-size: 27px;
   cursor: pointer;
   transition: .2s;
 }
@@ -193,7 +218,7 @@
 .aeronix-slider-dots {
   position: absolute;
   right: 8%;
-  bottom: 7%;
+  bottom: 5%;
   z-index: 4;
   display: flex;
   gap: 9px;
@@ -209,13 +234,13 @@
 }
 
 .aeronix-slider-dots button.active {
-  background: #168cff;
   width: 42px;
+  background: #168cff;
 }
 
 .aeronix-enter {
   border: 1px solid #168cff;
-  padding: 15px 23px;
+  padding: 14px 22px;
   color: white;
   background: #0879e8;
   font-size: 11px;
@@ -236,7 +261,11 @@
 
 @media (max-width: 700px) {
   .aeronix-splash {
-    padding: 22px 5%;
+    padding: 16px 5%;
+  }
+
+  .aeronix-brand {
+    font-size: 16px;
   }
 
   .aeronix-edition {
@@ -246,28 +275,38 @@
   .aeronix-hero {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     align-items: stretch;
     gap: 0;
-    padding-top: 35px;
+    padding: 12px 0;
   }
 
   .aeronix-intro h1 {
-    font-size: 66px;
-    margin: 17px 0;
-    letter-spacing: -4px;
+    font-size: clamp(43px, 12vw, 65px);
+    margin: 12px 0;
+    letter-spacing: -3px;
   }
 
   .aeronix-intro p {
-    font-size: 13px;
+    font-size: 12px;
+    margin: 8px 0;
+  }
+
+  .aeronix-eyebrow {
+    font-size: 9px;
+    letter-spacing: 2px;
   }
 
   .aeronix-vehicle {
-    min-height: 290px;
+    height: min(270px, 34vh);
+    min-height: 180px;
     margin-top: 5px;
   }
 
   .aeronix-scooter-image {
-    max-height: 260px;
+    width: 88%;
+    max-width: 470px;
+    max-height: 185px;
   }
 
   .aeronix-vehicle-label {
@@ -276,17 +315,32 @@
   }
 
   .aeronix-vehicle-label h2 {
-    font-size: 30px;
+    font-size: 25px;
+  }
+
+  .aeronix-vehicle-label > span,
+  .aeronix-vehicle-label p {
+    font-size: 8px;
   }
 
   .aeronix-arrow {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+  }
+
+  .aeronix-slider-dots {
+    right: 5%;
+    bottom: 4%;
   }
 
   .aeronix-bottom {
     flex-wrap: wrap;
-    margin-top: 25px;
+    margin-top: 5px;
+  }
+
+  .aeronix-bottom > span {
+    font-size: 8px;
   }
 
   .aeronix-bottom > span:last-child {
@@ -294,6 +348,28 @@
   }
 
   .aeronix-enter {
-    padding: 13px 15px;
+    padding: 12px 15px;
+    font-size: 10px;
   }
 }
+
+@media (max-height: 650px) {
+  .aeronix-splash {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .aeronix-vehicle {
+    height: 260px;
+  }
+
+  .aeronix-scooter-image {
+    max-height: 220px;
+  }
+
+  .aeronix-intro h1 {
+    font-size: 58px;
+    margin: 10px 0;
+  }
+}
+
