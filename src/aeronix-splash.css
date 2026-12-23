@@ -1,34 +1,299 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-.aeronix-splash{min-height:100vh;min-height:100svh;position:relative;overflow:hidden;isolation:isolate;color:#f4f7fb;background:radial-gradient(ellipse at 74% 48%,rgba(52,107,151,.20),transparent 38%),radial-gradient(ellipse at 15% 100%,rgba(29,66,99,.20),transparent 42%),#070a0f;font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;padding:clamp(22px,4vw,52px) clamp(20px,6vw,88px) 24px;box-sizing:border-box}
-.aeronix-splash *{box-sizing:border-box}
-.aeronix-topbar,.aeronix-footer{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
-.aeronix-brand{display:flex;align-items:center;gap:11px;font:700 17px 'Space Grotesk',sans-serif;letter-spacing:.22em}
-.aeronix-brand-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(164,210,244,.65);color:#b9e2ff;border-radius:9px;font-size:17px;letter-spacing:0}
-.aeronix-edition,.aeronix-footer{color:#718091;font-size:10px;letter-spacing:.18em}
-.aeronix-hero{flex:1;display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);align-items:center;gap:2vw;width:100%;max-width:1440px;margin:0 auto;position:relative;z-index:1}
-.aeronix-copy{padding:38px 0;position:relative;z-index:2}
-.aeronix-eyebrow{color:#9bbbd3;font-size:10px;font-weight:700;letter-spacing:.2em;display:flex;align-items:center;gap:10px}
-.aeronix-eyebrow span{width:22px;height:1px;background:#9bdcff;box-shadow:0 0 12px #9bdcff}
-.aeronix-copy h1{font:700 clamp(58px,8.5vw,120px)/.86 'Space Grotesk',sans-serif;letter-spacing:-.075em;margin:27px 0 24px}
-.aeronix-copy h1 span{color:#9bdcff;text-shadow:0 0 35px rgba(100,190,255,.2)}
-.aeronix-description{max-width:390px;color:#9ba8b7;font-size:14px;line-height:1.8}
-.aeronix-enter{margin-top:28px;min-width:205px;padding:16px 20px;border:1px solid rgba(167,218,255,.8);border-radius:4px;background:linear-gradient(110deg,#c6eaff,#8fc8ed);color:#07111a;font:700 11px 'Space Grotesk',sans-serif;letter-spacing:.15em;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 8px 35px rgba(100,190,255,.12)}
-.aeronix-enter span{margin-left:28px;font-size:17px}
-.aeronix-enter:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(100,190,255,.25)}
-.aeronix-footnote{color:#596777;font-size:9px;letter-spacing:.12em;margin-top:17px}
-.aeronix-scooter-stage{min-width:0;position:relative;display:flex;align-items:center;justify-content:center;min-height:330px}
-.aeronix-scooter-stage:before{content:"";position:absolute;width:78%;height:58%;border:1px solid rgba(149,198,231,.12);border-radius:50%;filter:blur(1px);box-shadow:0 0 90px rgba(76,157,213,.10)}
-.aeronix-scooter-photo{width:100%;max-width:850px;max-height:570px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 28px 32px rgba(0,0,0,.65))}
-.aeronix-scooter-fallback{width:100%;max-width:800px;position:relative;z-index:1;filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))}
-.aeronix-scooter-fallback svg{display:block;width:100%;overflow:visible}
-.aeronix-scooter-fallback span{display:block;text-align:center;color:#73869a;font-size:9px;letter-spacing:.2em;margin-top:-6px}
-.aeronix-stage-label{position:absolute;right:3%;bottom:6%;color:#8095a8;font-size:9px;letter-spacing:.18em;z-index:2}
-.aeronix-stage-label span{color:#9bdcff;padding:0 6px}
-.aeronix-footer{border-top:1px solid rgba(145,176,202,.12);padding-top:17px}
-.aeronix-glow{position:absolute;width:420px;height:420px;right:12%;top:20%;border-radius:50%;background:rgba(76,157,213,.07);filter:blur(100px);pointer-events:none}
-.aeronix-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.aeronix-flake{position:absolute;top:-12px;border-radius:50%;background:#d9efff;box-shadow:0 0 7px rgba(180,225,255,.55);animation-name:aeronix-fall;animation-timing-function:linear;animation-iteration-count:infinite}
-@keyframes aeronix-fall{from{transform:translate3d(0,-20px,0)}to{transform:translate3d(35px,110vh,0)}}
-@media(max-width:760px){.aeronix-splash{padding:22px 22px 18px}.aeronix-edition{font-size:8px;text-align:right}.aeronix-hero{grid-template-columns:1fr;gap:0;align-content:center}.aeronix-copy{padding:54px 0 0;order:2}.aeronix-copy h1{font-size:clamp(58px,17vw,88px);margin:18px 0}.aeronix-description{font-size:13px;max-width:340px}.aeronix-scooter-stage{order:1;min-height:220px;margin-top:14px}.aeronix-scooter-photo{max-height:270px}.aeronix-scooter-fallback{max-width:570px}.aeronix-stage-label{bottom:0;right:0}.aeronix-footer{font-size:8px}}
-@media(max-height:700px) and (min-width:761px){.aeronix-scooter-stage{min-height:260px}.aeronix-copy h1{font-size:clamp(54px,7vw,90px)}}
-@media(prefers-reduced-motion:reduce){.aeronix-flake{animation:none;display:none}.aeronix-enter{transition:none}}
+
+.aeronix-splash {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 6%;
+  color: #f5f7fb;
+  background:
+    radial-gradient(ellipse at 70% 55%, rgba(0, 130, 255, .13), transparent 42%),
+    linear-gradient(135deg, #080d15 0%, #05070c 60%, #0b1421 100%);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.aeronix-topbar,
+.aeronix-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  position: relative;
+  z-index: 3;
+}
+
+.aeronix-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+
+.aeronix-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #168cff;
+  color: #168cff;
+  transform: skew(-10deg);
+}
+
+.aeronix-edition,
+.aeronix-bottom > span {
+  color: #64758b;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.aeronix-hero {
+  width: 100%;
+  max-width: 1350px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: .8fr 1.5fr;
+  align-items: center;
+  gap: 25px;
+}
+
+.aeronix-intro {
+  position: relative;
+  z-index: 2;
+}
+
+.aeronix-eyebrow {
+  color: #249aff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.aeronix-intro h1 {
+  margin: 22px 0;
+  font-size: clamp(58px, 8vw, 112px);
+  line-height: .83;
+  font-weight: 950;
+  letter-spacing: -7px;
+}
+
+.aeronix-intro h1 span {
+  color: #248fff;
+}
+
+.aeronix-intro p {
+  color: #8795a8;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.aeronix-vehicle {
+  position: relative;
+  min-width: 0;
+  min-height: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aeronix-image-glow {
+  position: absolute;
+  width: 75%;
+  height: 35%;
+  bottom: 23%;
+  border-radius: 50%;
+  background: #087fff;
+  filter: blur(100px);
+  opacity: .18;
+}
+
+.aeronix-scooter-image {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 850px;
+  max-height: 410px;
+  object-fit: contain;
+  user-select: none;
+  animation: aeronix-reveal .65s ease both;
+  filter: drop-shadow(0 25px 35px rgba(0, 0, 0, .45));
+}
+
+@keyframes aeronix-reveal {
+  from {
+    opacity: 0;
+    transform: translateX(25px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.aeronix-vehicle-label {
+  position: absolute;
+  z-index: 2;
+  left: 7%;
+  bottom: 2%;
+  pointer-events: none;
+}
+
+.aeronix-vehicle-label > span {
+  color: #258fff;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.aeronix-vehicle-label h2 {
+  margin: 7px 0 3px;
+  font-size: clamp(28px, 4vw, 45px);
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.aeronix-vehicle-label p {
+  margin: 0;
+  color: #78889d;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.aeronix-arrow {
+  position: absolute;
+  z-index: 4;
+  top: 45%;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(120, 160, 210, .3);
+  border-radius: 50%;
+  color: white;
+  background: rgba(10, 20, 35, .7);
+  font-size: 28px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.aeronix-arrow:hover {
+  background: #168cff;
+  border-color: #168cff;
+}
+
+.aeronix-arrow-left {
+  left: 0;
+}
+
+.aeronix-arrow-right {
+  right: 0;
+}
+
+.aeronix-slider-dots {
+  position: absolute;
+  right: 8%;
+  bottom: 7%;
+  z-index: 4;
+  display: flex;
+  gap: 9px;
+}
+
+.aeronix-slider-dots button {
+  width: 24px;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  background: #39495c;
+  cursor: pointer;
+}
+
+.aeronix-slider-dots button.active {
+  background: #168cff;
+  width: 42px;
+}
+
+.aeronix-enter {
+  border: 1px solid #168cff;
+  padding: 15px 23px;
+  color: white;
+  background: #0879e8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.aeronix-enter:hover {
+  background: #168fff;
+  box-shadow: 0 0 25px rgba(22, 143, 255, .35);
+}
+
+.aeronix-enter span {
+  margin-left: 15px;
+}
+
+@media (max-width: 700px) {
+  .aeronix-splash {
+    padding: 22px 5%;
+  }
+
+  .aeronix-edition {
+    font-size: 8px;
+  }
+
+  .aeronix-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-top: 35px;
+  }
+
+  .aeronix-intro h1 {
+    font-size: 66px;
+    margin: 17px 0;
+    letter-spacing: -4px;
+  }
+
+  .aeronix-intro p {
+    font-size: 13px;
+  }
+
+  .aeronix-vehicle {
+    min-height: 290px;
+    margin-top: 5px;
+  }
+
+  .aeronix-scooter-image {
+    max-height: 260px;
+  }
+
+  .aeronix-vehicle-label {
+    left: 4%;
+    bottom: 0;
+  }
+
+  .aeronix-vehicle-label h2 {
+    font-size: 30px;
+  }
+
+  .aeronix-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .aeronix-bottom {
+    flex-wrap: wrap;
+    margin-top: 25px;
+  }
+
+  .aeronix-bottom > span:last-child {
+    display: none;
+  }
+
+  .aeronix-enter {
+    padding: 13px 15px;
+  }
+}
