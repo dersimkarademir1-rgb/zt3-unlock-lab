@@ -1,463 +1,290 @@
+
 import React, { useEffect, useState } from "react";
 import "./styles.css";
 
-const vehicles = [
-  {
-    id: "zt3",
-    name: "Ninebot ZT3 Pro",
-    subtitle: "ALL TERRAIN ELECTRIC",
-    speed: "25",
-    battery: "72",
-    temp: "34",
-    color: "#38a9ff",
-    type: "ZT3",
-  },
-  {
-    id: "g3",
-    name: "Ninebot G3 Max",
-    subtitle: "PERFORMANCE ELECTRIC",
-    speed: "25",
-    battery: "86",
-    temp: "31",
-    color: "#a78bfa",
-    type: "G3",
-  },
+const scooters = [
+  { id: "zt3", name: "ZT3 PRO", full: "Ninebot ZT3 Pro", type: "ALL TERRAIN", color: "#39aaff", battery: 84, temp: 38 },
+  { id: "g3", name: "G3 MAX", full: "Ninebot G3 Max", type: "PERFORMANCE", color: "#a58bff", battery: 91, temp: 32 }
 ];
-
-function ScooterArt({ type }) {
-  return (
-    <div className={`scooter-art ${type.toLowerCase()}-art`}>
-      <div className="scooter-glow" />
-      <div className="scooter-deck" />
-      <div className="scooter-stem" />
-      <div className="scooter-handle" />
-      <div className="scooter-front-light" />
-      <div className="scooter-wheel wheel-back">
-        <span />
-      </div>
-      <div className="scooter-wheel wheel-front">
-        <span />
-      </div>
-      <div className="scooter-detail" />
-      <div className="scooter-label">{type}</div>
-    </div>
-  );
-}
 
 function App() {
   const [page, setPage] = useState("home");
-  const [vehicle, setVehicle] = useState(vehicles[0]);
-  const [fieldWeakening, setFieldWeakening] = useState(25);
-  const [current, setCurrent] = useState(30);
-  const [demoMode, setDemoMode] = useState(true);
-  const [flashRunning, setFlashRunning] = useState(false);
-  const [flashProgress, setFlashProgress] = useState(0);
-  const [flashDone, setFlashDone] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [scooter, setScooter] = useState(scooters[0]);
+  const [tab, setTab] = useState("overview");
+  const [fw, setFw] = useState(25);
+  const [amps, setAmps] = useState(30);
+  const [progress, setProgress] = useState(0);
+  const [flashing, setFlashing] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
-    if (!flashRunning) return;
-
+    if (!flashing) return;
     const timer = setInterval(() => {
-      setFlashProgress((old) => {
-        if (old >= 100) {
+      setProgress(p => {
+        if (p >= 100) {
           clearInterval(timer);
-          setFlashRunning(false);
-          setFlashDone(true);
+          setFlashing(false);
+          setFinished(true);
           return 100;
         }
-        return Math.min(old + 2, 100);
+        return Math.min(100, p + 1);
       });
-    }, 140);
-
+    }, 90);
     return () => clearInterval(timer);
-  }, [flashRunning]);
+  }, [flashing]);
 
-  const startFlashDemo = () => {
-    setFlashProgress(0);
-    setFlashDone(false);
-    setFlashRunning(true);
-  };
-
-  const cancelFlashDemo = () => {
-    setFlashRunning(false);
-    setFlashProgress(0);
-    setFlashDone(false);
-  };
-
-  const openVehicle = (item) => {
-    setVehicle(item);
+  function openScooter(item) {
+    setScooter(item);
     setPage("dashboard");
-    setActiveTab("overview");
-  };
+    setTab("overview");
+  }
+
+  function startDemo() {
+    setProgress(0);
+    setFinished(false);
+    setFlashing(true);
+  }
+
+  function cancelDemo() {
+    setFlashing(false);
+    setProgress(0);
+    setFinished(false);
+  }
 
   return (
-    <div className="app-shell">
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
+    <div className="aeronix">
+      <div className="background-glow glow-a" />
+      <div className="background-glow glow-b" />
 
-      <header className="topbar">
-        <button className="brand" onClick={() => setPage("home")}>
-          <span className="brand-symbol">A</span>
-          <span>
-            <strong>AERONIX</strong>
-            <small>CONTROL CENTER</small>
+      <header className="navbar">
+        <button className="logo" onClick={() => setPage("home")}>
+          <span className="logo-mark">A</span>
+          <span className="logo-copy">
+            <b>AERONIX</b>
+            <small>INTELLIGENT CONTROL</small>
           </span>
         </button>
-
-        <div className="topbar-right">
-          <span className="demo-indicator">
-            <i />
-            DEMO SYSTEM
-          </span>
-          <button className="icon-button" onClick={() => setPage("settings")}>
-            ⚙
-          </button>
+        <div className="nav-right">
+          <span className="online"><i /> SYSTEM ONLINE</span>
+          <span className="version">V2.0</span>
         </div>
       </header>
 
       {page === "home" && (
-        <main className="home-page">
-          <section className="hero">
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              NEXT GENERATION CONTROL
-            </div>
-
-            <h1>
-              YOUR RIDE.
-              <br />
-              <span>YOUR CONTROL.</span>
-            </h1>
-
-            <p className="hero-description">
-              Willkommen bei AERONIX. Wähle dein Fahrzeug und öffne dein
-              persönliches Control Center.
+        <main className="main">
+          <section className="welcome">
+            <div className="overline"><span /> THE NEXT LEVEL OF CONTROL</div>
+            <h1>CONTROL<br /><em>YOUR RIDE.</em></h1>
+            <p className="welcome-text">
+              Your personal electric mobility command center.
+              Choose your vehicle to enter the experience.
             </p>
-
-            <div className="hero-status">
-              <span><i /> SYSTEM ONLINE</span>
-              <span>VERSION 2.0 DEMO</span>
+            <div className="welcome-bottom">
+              <span>01 — SELECT YOUR VEHICLE</span>
+              <span>SCROLL TO EXPLORE ↓</span>
             </div>
           </section>
 
-          <section className="vehicle-section">
-            <div className="section-heading">
+          <section className="garage">
+            <div className="section-top">
               <div>
-                <div className="eyebrow">YOUR GARAGE</div>
-                <h2>Fahrzeug auswählen</h2>
+                <span className="section-kicker">YOUR GARAGE</span>
+                <h2>Select vehicle</h2>
               </div>
-              <span className="vehicle-count">02 VEHICLES</span>
+              <span className="count">02 / VEHICLES</span>
             </div>
 
             <div className="vehicle-grid">
-              {vehicles.map((item) => (
+              {scooters.map((item, index) => (
                 <button
-                  className="vehicle-card"
+                  className={`vehicle-card ${item.id}`}
                   key={item.id}
-                  onClick={() => openVehicle(item)}
-                  style={{ "--vehicle-color": item.color }}
+                  onClick={() => openScooter(item)}
+                  style={{ "--accent": item.color }}
                 >
-                  <div className="vehicle-card-top">
-                    <span className="vehicle-tag">AERONIX EDITION</span>
-                    <span className="vehicle-arrow">↗</span>
+                  <div className="vehicle-top">
+                    <span className="vehicle-index">0{index + 1}</span>
+                    <span className="vehicle-type">{item.type}</span>
+                    <span className="vehicle-open">↗</span>
                   </div>
-
-                  <ScooterArt type={item.type} />
-
-                  <div className="vehicle-info">
-                    <span className="vehicle-subtitle">{item.subtitle}</span>
-                    <h3>{item.name}</h3>
-                    <div className="vehicle-card-bottom">
-                      <span>CONTROL CENTER ÖFFNEN</span>
-                      <span>→</span>
+                  <div className={`vehicle-graphic ${item.id}-graphic`}>
+                    <div className="graphic-orbit orbit-one" />
+                    <div className="graphic-orbit orbit-two" />
+                    <div className="graphic-core">A</div>
+                    <div className="graphic-line" />
+                    <span className="graphic-label">AERONIX</span>
+                  </div>
+                  <div className="vehicle-bottom">
+                    <div>
+                      <span className="vehicle-manufacturer">NINEBOT / SEGWAY</span>
+                      <h3>{item.name}</h3>
+                      <p>{item.full}</p>
                     </div>
+                    <span className="vehicle-arrow">→</span>
                   </div>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="home-bottom">
-            <div className="mini-stat">
-              <span className="mini-stat-icon">◈</span>
-              <div><strong>DEMO</strong><small>SIMULATION MODE</small></div>
-            </div>
-            <div className="mini-stat">
-              <span className="mini-stat-icon">⌁</span>
-              <div><strong>READY</strong><small>INTERFACE STATUS</small></div>
-            </div>
-            <div className="mini-stat">
-              <span className="mini-stat-icon">✳</span>
-              <div><strong>2.0</strong><small>AERONIX VERSION</small></div>
-            </div>
+          <section className="home-strip">
+            <div><span className="strip-icon">◈</span><b>CONTROL</b><small>PERSONAL DASHBOARD</small></div>
+            <div><span className="strip-icon">⌁</span><b>SIMULATION</b><small>INTERACTIVE LAB</small></div>
+            <div><span className="strip-icon">✳</span><b>EXPERIENCE</b><small>AERONIX INTERFACE</small></div>
           </section>
         </main>
       )}
 
       {page === "dashboard" && (
-        <main className="dashboard-page">
-          <button className="back-button" onClick={() => setPage("home")}>
-            ← ZURÜCK ZUR GARAGE
-          </button>
+        <main className="main dashboard">
+          <button className="back" onClick={() => setPage("home")}>← BACK TO GARAGE</button>
 
-          <section className="dashboard-heading">
+          <section className="dash-heading">
             <div>
-              <div className="eyebrow">VEHICLE CONTROL CENTER</div>
-              <h1>{vehicle.name}</h1>
-              <p>Alle Anzeigen laufen im sicheren Demo-Modus.</p>
+              <span className="section-kicker">VEHICLE / {scooter.id.toUpperCase()}</span>
+              <h1>{scooter.name}<span className="heading-dot">.</span></h1>
+              <p>{scooter.full} · {scooter.type}</p>
             </div>
-            <span className="connected-pill"><i /> DEMO VERBUNDEN</span>
+            <div className="demo-status"><i /> DEMO ENVIRONMENT</div>
           </section>
 
-          <nav className="dashboard-tabs">
+          <nav className="tabs">
             {[
-              ["overview", "Übersicht"],
-              ["performance", "Performance Lab"],
-              ["flash", "Flash Demo"],
+              ["overview", "OVERVIEW"],
+              ["lab", "PERFORMANCE LAB"],
+              ["flash", "FLASH DEMO"]
             ].map(([id, label]) => (
-              <button
-                key={id}
-                className={activeTab === id ? "tab active" : "tab"}
-                onClick={() => setActiveTab(id)}
-              >
+              <button key={id} className={tab === id ? "tab active" : "tab"} onClick={() => setTab(id)}>
                 {label}
               </button>
             ))}
           </nav>
 
-          {activeTab === "overview" && (
+          {tab === "overview" && (
             <>
-              <section className="dashboard-vehicle-panel">
-                <div className="dashboard-vehicle-copy">
-                  <span className="vehicle-tag">LIVE SIMULATION</span>
-                  <h2>Dein Fahrzeug.</h2>
-                  <p>
-                    Eine visuelle Vorschau deiner Fahrzeugdaten. Die Werte
-                    sind simuliert und werden nicht vom Scooter ausgelesen.
-                  </p>
-                  <button
-                    className="primary-button"
-                    onClick={() => setActiveTab("performance")}
-                  >
-                    PERFORMANCE LAB <span>→</span>
+              <section className="overview-hero">
+                <div className="overview-copy">
+                  <span className="section-kicker">AERONIX / LIVE INTERFACE</span>
+                  <h2>Everything<br />under control.</h2>
+                  <p>Explore your virtual vehicle dashboard and interactive simulation tools.</p>
+                  <button className="action-button" onClick={() => setTab("lab")}>
+                    OPEN PERFORMANCE LAB <span>↗</span>
                   </button>
                 </div>
-                <ScooterArt type={vehicle.type} />
+                <div className={`hero-emblem ${scooter.id}`}>
+                  <div className="emblem-ring ring-outer" />
+                  <div className="emblem-ring ring-inner" />
+                  <div className="emblem-letter">A</div>
+                  <span className="emblem-caption">{scooter.name}</span>
+                </div>
               </section>
 
-              <div className="stats-grid">
-                <StatCard label="GESCHWINDIGKEIT" value="25" unit="km/h" icon="↗" />
-                <StatCard label="AKKUSTAND" value={vehicle.battery} unit="%" icon="▰" />
-                <StatCard label="MOTOR TEMPERATUR" value={vehicle.temp} unit="°C" icon="⌁" />
-                <StatCard label="SYSTEM STATUS" value="READY" unit="" icon="◈" />
+              <div className="metrics">
+                <Metric label="SPEED" value="25" unit="KM/H" symbol="↗" />
+                <Metric label="BATTERY" value={scooter.battery} unit="%" symbol="▰" />
+                <Metric label="MOTOR TEMP" value={scooter.temp} unit="°C" symbol="⌁" />
+                <Metric label="SYSTEM" value="READY" unit="DEMO" symbol="◈" />
               </div>
+              <p className="disclaimer">All displayed vehicle values are simulated and are not read from a real scooter.</p>
             </>
           )}
 
-          {activeTab === "performance" && (
-            <section className="lab-layout">
-              <div className="panel lab-main">
-                <div className="panel-heading">
-                  <div>
-                    <div className="eyebrow">INTERACTIVE SIMULATION</div>
-                    <h2>Performance Lab</h2>
-                  </div>
-                  <span className="demo-pill">DEMO ONLY</span>
+          {tab === "lab" && (
+            <section className="lab-grid">
+              <div className="surface lab-controls">
+                <div className="surface-heading">
+                  <div><span className="section-kicker">INTERACTIVE ENVIRONMENT</span><h2>Performance Lab</h2></div>
+                  <span className="tag">SIMULATION</span>
                 </div>
 
-                <div className="control-block">
-                  <div className="control-title">
-                    <div>
-                      <span className="control-name">Field Weakening</span>
-                      <span className="control-description">
-                        Visueller Simulationsregler
-                      </span>
-                    </div>
-                    <strong className="control-value">{fieldWeakening}%</strong>
+                <div className="slider-block">
+                  <div className="slider-heading">
+                    <div><b>Field Weakening</b><small>Visual demonstration control</small></div>
+                    <strong>{fw}<small>%</small></strong>
                   </div>
-
-                  <input
-                    className="range-input blue-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={fieldWeakening}
-                    onChange={(e) => setFieldWeakening(Number(e.target.value))}
-                    style={{ "--range-progress": `${fieldWeakening}%` }}
-                  />
-
-                  <div className="range-labels">
-                    <span>0%</span><span>50%</span><span>100%</span>
-                  </div>
-                  <div className="simulation-note">
-                    Dieser Regler verändert nur die Demo-Anzeige.
-                  </div>
+                  <input type="range" min="0" max="100" value={fw} onChange={e => setFw(+e.target.value)} style={{ "--fill": `${fw}%` }} />
+                  <div className="scale"><span>0%</span><span>50%</span><span>100%</span></div>
                 </div>
 
-                <div className="control-block">
-                  <div className="control-title">
-                    <div>
-                      <span className="control-name">Simulierter Stromwert</span>
-                      <span className="control-description">
-                        Anzeige in Ampere
-                      </span>
-                    </div>
-                    <strong className="control-value purple-value">{current} A</strong>
+                <div className="slider-block">
+                  <div className="slider-heading">
+                    <div><b>Current display</b><small>Simulated value only</small></div>
+                    <strong>{amps}<small>A</small></strong>
                   </div>
-
-                  <input
-                    className="range-input purple-range"
-                    type="range"
-                    min="0"
-                    max="40"
-                    value={current}
-                    onChange={(e) => setCurrent(Number(e.target.value))}
-                    style={{ "--range-progress": `${(current / 40) * 100}%` }}
-                  />
-
-                  <div className="range-labels">
-                    <span>0 A</span><span>20 A</span><span>40 A</span>
-                  </div>
+                  <input className="purple-slider" type="range" min="0" max="40" value={amps} onChange={e => setAmps(+e.target.value)} style={{ "--fill": `${amps / 40 * 100}%` }} />
+                  <div className="scale"><span>0 A</span><span>20 A</span><span>40 A</span></div>
                 </div>
 
-                <div className="demo-readout">
-                  <div><span>FIELD WEAKENING</span><strong>{fieldWeakening}%</strong></div>
-                  <div><span>SIMULIERTER STROM</span><strong>{current} A</strong></div>
-                  <div><span>MODUS</span><strong>VIRTUELL</strong></div>
+                <div className="readout">
+                  <div><small>FW SIMULATION</small><b>{fw}%</b></div>
+                  <div><small>CURRENT DISPLAY</small><b>{amps} A</b></div>
+                  <div><small>MODE</small><b>VIRTUAL</b></div>
                 </div>
+                <button className="reset-button" onClick={() => { setFw(25); setAmps(30); }}>↺ RESET DEMO VALUES</button>
               </div>
 
-              <aside className="panel lab-side">
-                <div className="eyebrow">SIMULATION STATUS</div>
-                <div className="status-orb"><span>◈</span></div>
-                <h3>Alles bereit.</h3>
-                <p>Du kannst die Regler bewegen und die simulierten Anzeigen beobachten.</p>
-                <div className="side-status"><i /> Keine Verbindung zum Controller</div>
-                <button
-                  className="secondary-button"
-                  onClick={() => {
-                    setFieldWeakening(25);
-                    setCurrent(30);
-                  }}
-                >
-                  ↺ Werte zurücksetzen
-                </button>
+              <aside className="surface lab-aside">
+                <div className="aside-symbol">◈</div>
+                <span className="section-kicker">SYSTEM STATUS</span>
+                <h3>Simulation ready.</h3>
+                <p>Move the sliders to explore how the interface responds to different demo values.</p>
+                <div className="aside-line"><i /> No vehicle connection</div>
+                <div className="aside-line"><i /> No controller changes</div>
               </aside>
             </section>
           )}
 
-          {activeTab === "flash" && (
-            <section className="panel flash-panel">
-              <div className="flash-visual">
-                <div className="flash-ring"><span>⚡</span></div>
-                <span className="eyebrow">AERONIX DEMO ENGINE</span>
-                <h2>Flash Simulation</h2>
-                <p>
-                  Erlebe einen vollständig simulierten Ablauf mit Animation
-                  und Fortschrittsanzeige.
-                </p>
-                <span className="demo-pill">KEIN ECHTES FLASHEN</span>
+          {tab === "flash" && (
+            <section className="surface flash-screen">
+              <div className="flash-intro">
+                <div className="flash-icon">⚡</div>
+                <span className="section-kicker">AERONIX / VIRTUAL ENGINE</span>
+                <h2>Flash simulation</h2>
+                <p>A visual-only demo of a progress sequence. No firmware is accessed or changed.</p>
+                <span className="tag">SIMULATION ONLY</span>
               </div>
-
-              <div className="flash-process">
-                <div className="flash-process-heading">
-                  <strong>SIMULIERTER VORGANG</strong>
-                  <span>{flashProgress}%</span>
+              <div className="flash-console">
+                <div className="console-top"><span>PROCESS MONITOR</span><b>{progress}%</b></div>
+                <div className="progress-track"><div style={{ width: `${progress}%` }} /></div>
+                <div className="console-log">
+                  <Log done={true} text="Demo environment initialized" />
+                  <Log done={progress >= 15} text="Virtual sequence started" />
+                  <Log done={progress >= 40} text="Simulated data processing" />
+                  <Log done={progress >= 70} text="Final demo stage" />
+                  <Log done={finished} text="Simulation completed" />
                 </div>
-
-                <div className="progress-track">
-                  <div
-                    className={flashRunning ? "progress-fill running" : "progress-fill"}
-                    style={{ width: `${flashProgress}%` }}
-                  />
-                </div>
-
-                <div className="flash-log">
-                  <div className={flashProgress >= 0 ? "log-line complete" : "log-line"}>
-                    <i /> Demo-System vorbereitet
-                  </div>
-                  <div className={flashProgress >= 20 ? "log-line complete" : "log-line"}>
-                    <i /> Simulation gestartet
-                  </div>
-                  <div className={flashProgress >= 50 ? "log-line complete" : "log-line"}>
-                    <i /> Virtuelle Daten werden verarbeitet
-                  </div>
-                  <div className={flashProgress >= 80 ? "log-line complete" : "log-line"}>
-                    <i /> Demo-Abschluss wird vorbereitet
-                  </div>
-                  <div className={flashDone ? "log-line complete" : "log-line"}>
-                    <i /> Simulation abgeschlossen
-                  </div>
-                </div>
-
-                {flashDone && (
-                  <div className="success-message">
-                    ✓ Demo erfolgreich abgeschlossen. Es wurde nichts auf ein
-                    Fahrzeug geschrieben.
-                  </div>
-                )}
-
-                {flashRunning ? (
-                  <button className="danger-button" onClick={cancelFlashDemo}>
-                    Vorgang abbrechen
-                  </button>
-                ) : (
-                  <button className="primary-button full-button" onClick={startFlashDemo}>
-                    {flashDone ? "DEMO ERNEUT STARTEN" : "FLASH DEMO STARTEN"}
-                    <span>→</span>
-                  </button>
-                )}
+                {finished && <div className="success">✓ Demo completed. No scooter was modified.</div>}
+                {flashing
+                  ? <button className="cancel-button" onClick={cancelDemo}>CANCEL DEMO</button>
+                  : <button className="action-button wide" onClick={startDemo}>{finished ? "RUN AGAIN" : "START DEMO"} <span>→</span></button>
+                }
               </div>
             </section>
           )}
         </main>
       )}
 
-      {page === "settings" && (
-        <main className="settings-page panel">
-          <button className="back-button" onClick={() => setPage("home")}>← ZURÜCK</button>
-          <div className="eyebrow">PREFERENCES</div>
-          <h1>Einstellungen</h1>
-          <div className="setting-row">
-            <div><strong>Demo Mode</strong><small>Alle Fahrzeugwerte sind simuliert.</small></div>
-            <button
-              className={demoMode ? "toggle on" : "toggle"}
-              onClick={() => setDemoMode(!demoMode)}
-              aria-label="Demo Mode umschalten"
-            ><span /></button>
-          </div>
-          <div className="setting-row">
-            <div><strong>AERONIX Version</strong><small>Control Center Interface</small></div>
-            <span className="setting-value">2.0.0</span>
-          </div>
-          <div className="setting-row">
-            <div><strong>System</strong><small>Lokale Demo-Oberfläche</small></div>
-            <span className="setting-value">ONLINE</span>
-          </div>
-        </main>
-      )}
-
       <footer className="footer">
-        <span>© 2026 AERONIX</span>
-        <span>BUILT FOR THE RIDE <b>✳</b></span>
-        <span>DEMO INTERFACE</span>
+        <span>AERONIX © 2026</span>
+        <span>DESIGNED FOR THE NEXT RIDE</span>
+        <span>V2.0.0 / DEMO</span>
       </footer>
     </div>
   );
 }
 
-function StatCard({ label, value, unit, icon }) {
+function Metric({ label, value, unit, symbol }) {
   return (
-    <div className="stat-card">
-      <div className="stat-card-top">
-        <span>{label}</span>
-        <span className="stat-icon">{icon}</span>
-      </div>
-      <div className="stat-number">{value}<small>{unit}</small></div>
-      <div className="stat-bottom"><i /> SIMULIERTER WERT</div>
+    <div className="metric">
+      <div className="metric-top"><span>{label}</span><b>{symbol}</b></div>
+      <div className="metric-value">{value}<small>{unit}</small></div>
+      <div className="metric-bottom"><i /> SIMULATED DATA</div>
     </div>
   );
+}
+
+function Log({ done, text }) {
+  return <div className={done ? "log-row done" : "log-row"}><i />{text}</div>;
 }
 
 export default App;
