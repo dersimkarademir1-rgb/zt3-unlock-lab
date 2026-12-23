@@ -1,5 +1,7 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import AeronixSplash from "./AeronixSplash.jsx";
+import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
 import {
   connectToZt3Candidate,
   getBluetoothErrorMessage,
@@ -70,6 +72,10 @@ button{font:inherit}
 .noticebox p{color:#9aafbf;font-size:11px;line-height:1.7}
 .check{display:flex;gap:10px;padding:13px 0;border-top:1px solid #20303d;color:#c4d2dd;font-size:10px;line-height:1.55}
 .check input{accent-color:#8ed5ff;flex:0 0 auto}
+.panel{min-width:0;border:1px solid #203444;border-radius:11px;background:linear-gradient(145deg,#101b26ed,#0a1119f2);box-shadow:0 15px 40px #0003}
+.panel-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.panel-top h2{font:600 14px 'Space Grotesk';margin:5px 0 0}
+.outline-btn{border:1px solid #34516a;border-radius:6px;padding:9px 12px;background:#101e29;color:#c5eaff;font-size:9px}
 @media(max-width:700px){.hero{align-items:flex-start;flex-direction:column}.card{grid-column:1/-1}.speedlayout{flex-direction:column}.speedside{text-align:center;max-width:340px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.top{align-items:flex-start;flex-direction:column}.footer{flex-direction:column}}
 `;
 
@@ -87,16 +93,19 @@ export default function App(){
   const [device,setDevice]=useState(null);
   const [bluetoothState,setBluetoothState]=useState("idle");
   const [message,setMessage]=useState("");
+
   const support=useMemo(()=>{
     try{return getBluetoothSupport();}
     catch{return {supported:!!navigator.bluetooth,message:"Bluetooth-Unterstützung konnte nicht ermittelt werden."};}
   },[]);
+
   const connected=bluetoothState==="connected";
 
   useEffect(()=>{
     if(!device)return undefined;
     const disconnected=()=>{
-      setDevice(null);setBluetoothState("idle");
+      setDevice(null);
+      setBluetoothState("idle");
       setMessage("Die Bluetooth-Verbindung wurde getrennt.");
     };
     device.addEventListener?.("gattserverdisconnected",disconnected);
@@ -114,7 +123,8 @@ export default function App(){
     try{
       const result=await connectToZt3Candidate();
       const selected=result?.device||result?.bluetoothDevice||result;
-      setDevice(selected);setBluetoothState("connected");
+      setDevice(selected);
+      setBluetoothState("connected");
       setMessage(`${selected?.name||"Scooter"} verbunden. Es liegen noch keine bestätigten Telemetriedaten vor.`);
     }catch(error){
       setBluetoothState(error?.name==="NotFoundError"?"idle":"error");
@@ -126,44 +136,139 @@ export default function App(){
 
   function disconnect(){
     if(device?.gatt?.connected)device.gatt.disconnect();
-    else{setDevice(null);setBluetoothState("idle");setMessage("Nicht verbunden.");}
+    else{
+      setDevice(null);
+      setBluetoothState("idle");
+      setMessage("Nicht verbunden.");
+    }
   }
 
   return <div className="aero">
     <style>{styles}</style>
+
     {screen==="splash"&&<AeronixSplash onEnter={()=>setScreen("notice")}/>}
-    {screen==="notice"&&<main className="notice"><section className="noticebox">
-      <div className="kicker">AERONIX · SAFETY NOTICE</div>
-      <h1>Bevor du fortfährst.</h1>
-      <p>Dieses unabhängige Projekt zeigt Fahrzeugstatus und Diagnoseinformationen für den Ninebot ZT3 Pro. Es führt keine Firmware-Änderungen, Geschwindigkeitsfreischaltungen oder Schreibvorgänge am Scooter aus.</p>
-      <label className="check"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/>Ich habe den Sicherheitshinweis gelesen.</label>
-      <label className="check"><input type="checkbox" checked={law} onChange={e=>setLaw(e.target.checked)}/>Ich nutze den Scooter ausschließlich im rechtlich zulässigen Rahmen.</label>
-      <button className="btn" disabled={!accepted||!law} onClick={()=>setScreen("dashboard")}>ZUM DASHBOARD →</button>
-    </section></main>}
+
+    {screen==="notice"&&<main className="notice">
+      <section className="noticebox">
+        <div className="kicker">AERONIX · SAFETY NOTICE</div>
+        <h1>Bevor du fortfährst.</h1>
+        <p>Dieses unabhängige Projekt zeigt Fahrzeugstatus und Diagnoseinformationen für den Ninebot ZT3 Pro. Es führt keine Firmware-Änderungen, Geschwindigkeitsfreischaltungen oder Schreibvorgänge am Scooter aus.</p>
+        <label className="check"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/>Ich habe den Sicherheitshinweis gelesen.</label>
+        <label className="check"><input type="checkbox" checked={law} onChange={e=>setLaw(e.target.checked)}/>Ich nutze den Scooter ausschließlich im rechtlich zulässigen Rahmen.</label>
+        <button className="btn" disabled={!accepted||!law} onClick={()=>setScreen("dashboard")}>ZUM DASHBOARD →</button>
+      </section>
+    </main>}
+
     {screen==="dashboard"&&<>
-      <div className="snow" aria-hidden="true">{flakeData.map((f,i)=><i className="flake" key={i} style={{left:f.left,animationDelay:f.delay,animationDuration:f.duration,width:f.size,height:f.size,opacity:f.opacity}}/>)}</div>
+      <div className="snow" aria-hidden="true">
+        {flakeData.map((f,i)=><i className="flake" key={i} style={{left:f.left,animationDelay:f.delay,animationDuration:f.duration,width:f.size,height:f.size,opacity:f.opacity}}/>)}
+      </div>
+
       <main className="aero-content">
         <header className="top">
-          <div><div className="brand">AERO<span>NIX</span></div><div className="tag">ZT3 PRO · VEHICLE LAB</div></div>
-          <div className="topright"><div className="pill"><span className={`dot ${connected?"on":""}`}/>{connected?"SCOOTER CONNECTED":"SCOOTER OFFLINE"}</div>
-          {connected?<button className="btn alt" onClick={disconnect}>TRENNEN</button>:<button className="btn" onClick={connect} disabled={!support?.supported||bluetoothState==="connecting"}>{bluetoothState==="connecting"?"VERBINDE…":"ZT3 VERBINDEN →"}</button>}</div>
+          <div>
+            <div className="brand">AERO<span>NIX</span></div>
+            <div className="tag">ZT3 PRO · VEHICLE LAB</div>
+          </div>
+          <div className="topright">
+            <div className="pill"><span className={`dot ${connected?"on":""}`}/>{connected?"SCOOTER CONNECTED":"SCOOTER OFFLINE"}</div>
+            {connected
+              ? <button className="btn alt" onClick={disconnect}>TRENNEN</button>
+              : <button className="btn" onClick={connect} disabled={!support?.supported||bluetoothState==="connecting"}>{bluetoothState==="connecting"?"VERBINDE…":"ZT3 VERBINDEN →"}</button>}
+          </div>
         </header>
-        <section className="hero"><div><div className="kicker">● PERSONAL CONTROL CENTER</div><h1>YOUR RIDE.<br/><span>YOUR DATA.</span></h1><p>Ein aufgeräumtes Dashboard für Verbindung, Fahrzeugstatus und Diagnose. Die große Geschwindigkeitsanzeige zeigt ausschließlich echte, bestätigte Messwerte – solange keine Telemetrie verfügbar ist, bleibt sie auf „—“.</p></div></section>
-        <nav className="tabs">{[["overview","ÜBERSICHT"],["live","LIVE-DATEN"],["vehicle","FAHRZEUG"],["settings","EINSTELLUNGEN"],["diagnostics","DIAGNOSE"]].map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+
+        <section className="hero">
+          <div>
+            <div className="kicker">● PERSONAL CONTROL CENTER</div>
+            <h1>YOUR RIDE.<br/><span>YOUR DATA.</span></h1>
+            <p>Ein aufgeräumtes Dashboard für Verbindung, Fahrzeugstatus und Diagnose. Die große Geschwindigkeitsanzeige zeigt ausschließlich echte, bestätigte Messwerte – solange keine Telemetrie verfügbar ist, bleibt sie auf „—“.</p>
+          </div>
+        </section>
+
+        <nav className="tabs">
+          {[
+            ["overview","ÜBERSICHT"],
+            ["live","LIVE-DATEN"],
+            ["vehicle","FAHRZEUG"],
+            ["settings","EINSTELLUNGEN"],
+            ["diagnostics","DIAGNOSE"],
+            ["lab","INTERACTIVE LAB"]
+          ].map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}
+        </nav>
+
         {tab==="overview"&&<section className="grid">
-          <article className="card wide"><div className="cardhead"><div><div className="eyebrow">LIVE INSTRUMENT</div><h2>Geschwindigkeit</h2></div><span className="readonly">REAL DATA ONLY</span></div>
-            <div className="speedlayout"><div className="speedring"><div className="speedinner"><div className="speednum">—</div><div className="speedunit">KM/H</div><div className="speedlabel">NO TELEMETRY</div></div></div><div className="speedside"><div className="eyebrow">FAHRZEUGSTATUS</div><strong>{connected?"Verbindung aktiv":"Warte auf Verbindung"}</strong><p>Die Bluetooth-Verbindung allein liefert noch keinen Messwert. Die Anzeige aktualisiert sich erst, wenn eine unterstützte und verifizierte Telemetriequelle vorhanden ist.</p><button className="btn" onClick={connected?disconnect:connect} disabled={!connected&&(!support?.supported||bluetoothState==="connecting")}>{connected?"VERBINDUNG TRENNEN":"SCOOTER VERBINDEN →"}</button></div></div>
-            <div className="metrics">{[["BATTERIE","—","%"],["MOTOR","—","°C"],["SPANNUNG","—","V"],["LEISTUNG","—","W"]].map(([a,b,c])=><div className="metric" key={a}><small>{a}</small><b>{b}</b><em>{c} · keine Daten</em></div>)}</div>
+          <article className="card wide">
+            <div className="cardhead"><div><div className="eyebrow">LIVE INSTRUMENT</div><h2>Geschwindigkeit</h2></div><span className="readonly">REAL DATA ONLY</span></div>
+            <div className="speedlayout">
+              <div className="speedring"><div className="speedinner"><div className="speednum">—</div><div className="speedunit">KM/H</div><div className="speedlabel">NO TELEMETRY</div></div></div>
+              <div className="speedside">
+                <div className="eyebrow">FAHRZEUGSTATUS</div>
+                <strong>{connected?"Verbindung aktiv":"Warte auf Verbindung"}</strong>
+                <p>Die Bluetooth-Verbindung allein liefert noch keinen Messwert. Die Anzeige aktualisiert sich erst, wenn eine unterstützte und verifizierte Telemetriequelle vorhanden ist.</p>
+                <button className="btn" onClick={connected?disconnect:connect} disabled={!connected&&(!support?.supported||bluetoothState==="connecting")}>{connected?"VERBINDUNG TRENNEN":"SCOOTER VERBINDEN →"}</button>
+              </div>
+            </div>
+            <div className="metrics">
+              {[["BATTERIE","—","%"],["MOTOR","—","°C"],["SPANNUNG","—","V"],["LEISTUNG","—","W"]].map(([a,b,c])=><div className="metric" key={a}><small>{a}</small><b>{b}</b><em>{c} · keine Daten</em></div>)}
+            </div>
           </article>
-          <article className="card"><div className="cardhead"><h2>Bluetooth-Verbindung</h2><span className="eyebrow">DEVICE LINK</span></div><div className="status"><span className={`statusdot ${connected?"on":""}`}/>{connected?"Verbunden":bluetoothState==="connecting"?"Verbindung läuft …":"Nicht verbunden"}</div><p className="eyebrow">{device?.name||"NINEBOT ZT3 PRO"}</p>{message&&<div className="message" role="status">{message}</div>}{!support?.supported&&<div className="message">{support?.message||"Web Bluetooth wird in diesem Browser nicht unterstützt."}</div>}</article>
-          <article className="card"><div className="cardhead"><h2>Steuergeräte</h2><span className="eyebrow">IDENTIFICATION</span></div><div className="row"><div><b>VCU</b><small>Firmware nicht ausgelesen</small></div><span className="readonly">UNKNOWN</span></div><div className="row"><div><b>MCU</b><small>Firmware nicht ausgelesen</small></div><span className="readonly">UNKNOWN</span></div></article>
+          <article className="card">
+            <div className="cardhead"><h2>Bluetooth-Verbindung</h2><span className="eyebrow">DEVICE LINK</span></div>
+            <div className="status"><span className={`statusdot ${connected?"on":""}`}/>{connected?"Verbunden":bluetoothState==="connecting"?"Verbindung läuft …":"Nicht verbunden"}</div>
+            <p className="eyebrow">{device?.name||"NINEBOT ZT3 PRO"}</p>
+            {message&&<div className="message" role="status">{message}</div>}
+            {!support?.supported&&<div className="message">{support?.message||"Web Bluetooth wird in diesem Browser nicht unterstützt."}</div>}
+          </article>
+          <article className="card">
+            <div className="cardhead"><h2>Steuergeräte</h2><span className="eyebrow">IDENTIFICATION</span></div>
+            <div className="row"><div><b>VCU</b><small>Firmware nicht ausgelesen</small></div><span className="readonly">UNKNOWN</span></div>
+            <div className="row"><div><b>MCU</b><small>Firmware nicht ausgelesen</small></div><span className="readonly">UNKNOWN</span></div>
+          </article>
         </section>}
-        {tab==="live"&&<section className="grid"><article className="card wide"><div className="cardhead"><h2>Live-Telemetrie</h2><span className="eyebrow">SENSOR DATA</span></div><div className="speedlayout"><div className="speedring"><div className="speedinner"><div className="speednum">—</div><div className="speedunit">KM/H</div><div className="speedlabel">NO TELEMETRY</div></div></div><div className="speedside"><strong>Keine Messwerte empfangen</strong><p>Es werden keine Werte erfunden oder aus der Bluetooth-Verbindung abgeleitet.</p></div></div><div className="empty">Noch keine bestätigten Sensordaten verfügbar.</div></article></section>}
-        {tab==="vehicle"&&<section className="grid"><article className="card"><h2>Fahrzeug</h2>{[["Modell","Ninebot ZT3 Pro"],["Bluetooth-Gerät",device?.name||"Nicht erkannt"],["VCU-Version","Nicht ausgelesen"],["MCU-Version","Nicht ausgelesen"]].map(([a,b])=><div className="row" key={a}><div><b>{a}</b><small>{b}</small></div><span className="readonly">INFO</span></div>)}</article><article className="card"><h2>Batterie & Motor</h2><p className="message">Spannung, Temperatur, Strom und Leistungsdaten werden erst angezeigt, wenn eine unterstützte Schnittstelle echte Messwerte liefert.</p></article></section>}
-        {tab==="settings"&&<section className="grid"><article className="card wide"><h2>Einstellungen</h2><p className="message">Diese Version ist eine reine Anzeige- und Diagnoseoberfläche. Sie verändert keine Controller-, Firmware-, Leistungs- oder Geschwindigkeitseinstellungen.</p>{[["Fahrzeugprofil","ZT3 Pro · Anzeige"],["Verbindung","Bluetooth-Status"],["Datenquelle","Nur verifizierte Messwerte"],["Firmware","Keine Schreibfunktion"]].map(([a,b])=><div className="row" key={a}><div><b>{a}</b><small>{b}</small></div><span className="readonly">READ ONLY</span></div>)}</article></section>}
-        {tab==="diagnostics"&&<section className="grid"><article className="card wide"><h2>Diagnose</h2><div className="status"><span className="statusdot"/>Noch keine Diagnosewerte empfangen</div><div className="empty">Es wurden keine Fehlercodes ausgelesen. Das bedeutet nicht automatisch, dass das Fahrzeug fehlerfrei ist.</div></article></section>}
-        <footer className="footer"><span>AERONIX © 2026</span><span>INDEPENDENT ZT3 PRO PROJECT · READ ONLY</span></footer>
+
+        {tab==="live"&&<section className="grid">
+          <article className="card wide">
+            <div className="cardhead"><h2>Live-Telemetrie</h2><span className="eyebrow">SENSOR DATA</span></div>
+            <div className="speedlayout">
+              <div className="speedring"><div className="speedinner"><div className="speednum">—</div><div className="speedunit">KM/H</div><div className="speedlabel">NO TELEMETRY</div></div></div>
+              <div className="speedside"><strong>Keine Messwerte empfangen</strong><p>Es werden keine Werte erfunden oder aus der Bluetooth-Verbindung abgeleitet.</p></div>
+            </div>
+            <div className="empty">Noch keine bestätigten Sensordaten verfügbar.</div>
+          </article>
+        </section>}
+
+        {tab==="vehicle"&&<section className="grid">
+          <article className="card"><h2>Fahrzeug</h2>
+            {[["Modell","Ninebot ZT3 Pro"],["Bluetooth-Gerät",device?.name||"Nicht erkannt"],["VCU-Version","Nicht ausgelesen"],["MCU-Version","Nicht ausgelesen"]].map(([a,b])=><div className="row" key={a}><div><b>{a}</b><small>{b}</small></div><span className="readonly">INFO</span></div>)}
+          </article>
+          <article className="card"><h2>Batterie & Motor</h2><p className="message">Spannung, Temperatur, Strom und Leistungsdaten werden erst angezeigt, wenn eine unterstützte Schnittstelle echte Messwerte liefert.</p></article>
+        </section>}
+
+        {tab==="settings"&&<section className="grid">
+          <article className="card wide">
+            <h2>Einstellungen</h2>
+            <p className="message">Diese Version ist eine reine Anzeige- und Diagnoseoberfläche. Sie verändert keine Controller-, Firmware-, Leistungs- oder Geschwindigkeitseinstellungen.</p>
+            {[["Fahrzeugprofil","ZT3 Pro · Anzeige"],["Verbindung","Bluetooth-Status"],["Datenquelle","Nur verifizierte Messwerte"],["Firmware","Keine Schreibfunktion"]].map(([a,b])=><div className="row" key={a}><div><b>{a}</b><small>{b}</small></div><span className="readonly">READ ONLY</span></div>)}
+          </article>
+        </section>}
+
+        {tab==="diagnostics"&&<section className="grid">
+          <article className="card wide">
+            <h2>Diagnose</h2>
+            <div className="status"><span className="statusdot"/>Noch keine Diagnosewerte empfangen</div>
+            <div className="empty">Es wurden keine Fehlercodes ausgelesen. Das bedeutet nicht automatisch, dass das Fahrzeug fehlerfrei ist.</div>
+          </article>
+        </section>}
+
+        {tab==="lab"&&<AeronixInteractiveLab vehicle="ZT3 PRO"/>}
+
+        <footer className="footer">
+          <span>AERONIX © 2026</span>
+          <span>INDEPENDENT ZT3 PRO PROJECT · READ ONLY</span>
+        </footer>
       </main>
     </>}
   </div>;
 }
+
