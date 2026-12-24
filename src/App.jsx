@@ -21,6 +21,7 @@ export default function App() {
 
   const [device, setDevice] = useState(null);
   const [serialNumber, setSerialNumber] = useState("");
+  const [detectedModel, setDetectedModel] = useState("");
   const [message, setMessage] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [mode, setMode] = useState("demo");
@@ -39,6 +40,7 @@ export default function App() {
     setVehicle(selected);
     setDevice(null);
     setSerialNumber("");
+    setDetectedModel("");
     setMessage("");
     setMode("demo");
     setScreen("connect");
@@ -54,17 +56,25 @@ export default function App() {
 
     try {
       setConnecting(true);
-      setMessage("SEARCHING FOR BLUETOOTH DEVICE...");
+      setMessage("SEARCHING FOR SCOOTER...");
 
       const result = await connectToZt3Candidate();
 
       const selectedDevice = result.device;
+      const serial = result.serialNumber || "";
+      const model = result.model || "";
+
+      if (!model || (!serial.startsWith("1C") && !serial.startsWith("1K"))) {
+        selectedDevice.gatt?.disconnect();
+        throw new Error("UNSUPPORTED SCOOTER");
+      }
 
       selectedDevice.addEventListener(
         "gattserverdisconnected",
         () => {
           setDevice(null);
           setSerialNumber("");
+          setDetectedModel("");
           setMode("demo");
           setMessage("CONNECTION LOST");
           setScreen("connect");
@@ -72,12 +82,11 @@ export default function App() {
       );
 
       setDevice(selectedDevice);
-      setSerialNumber(result.serialNumber);
+      setSerialNumber(serial);
+      setDetectedModel(model);
       setMode("connected");
 
-      setMessage(
-        `CONNECTED: ${selectedDevice.name || "BLUETOOTH DEVICE"}`
-      );
+      setMessage(`CONNECTED: ${model}`);
 
       setScreen("controls");
 
@@ -92,11 +101,20 @@ export default function App() {
     setMode("demo");
     setDevice(null);
     setSerialNumber("");
+    setDetectedModel("");
     setMessage("");
     setScreen("controls");
   }
 
   function backToConnect() {
+    if (device?.gatt?.connected) {
+      device.gatt.disconnect();
+    }
+
+    setDevice(null);
+    setSerialNumber("");
+    setDetectedModel("");
+    setMode("demo");
     setScreen("connect");
   }
 
@@ -165,9 +183,7 @@ export default function App() {
   }
 
   if (screen === "home") {
-    return (
-      <AeronixSplash onEnter={selectVehicle} />
-    );
+    return <AeronixSplash onEnter={selectVehicle} />;
   }
 
   if (screen === "connect") {
@@ -224,7 +240,7 @@ export default function App() {
               disabled={connecting}
             >
               {connecting
-                ? "SEARCHING FOR DEVICE ..."
+                ? "SEARCHING FOR SCOOTER ..."
                 : "CONNECT VIA BLUETOOTH"}
             </button>
 
@@ -259,7 +275,11 @@ export default function App() {
       <AeronixInteractiveLab
         vehicle={vehicle}
         connection={mode}
-        deviceName={device?.name || ""}
+        deviceName={
+          mode === "connected"
+            ? detectedModel
+            : ""
+        }
         serialNumber={serialNumber}
         onBack={backToConnect}
       />
