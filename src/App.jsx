@@ -1,290 +1,568 @@
-
 import React, { useEffect, useState } from "react";
-import AeronixSplash from "./AeronixSplash.jsx";
-import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
-
 import {
-  getBluetoothSupport,
-  getBluetoothErrorMessage,
-  connectToZt3Candidate
-} from "./bluetooth/zt3Connection.js";
+  Activity, Battery, Bluetooth, Check, Gauge,
+  Home, Lightbulb, Menu, Power, Settings,
+  Shield, Zap, Thermometer, Cpu, Play, Pause
+} from "lucide-react";
 
-import "./aeronix-flow.css";
+const VEHICLES = {
+  G3: {
+    name: "Ninebot G3 Max",
+    model: "G3 MAX",
+    image: "/images/g3.png"
+  },
+  ZT3: {
+    name: "Ninebot ZT3 Pro",
+    model: "ZT3 PRO",
+    image: "/images/zt3.png"
+  }
+};
+
+const initialTelemetry = {
+  speed: 0,
+  battery: 84,
+  current: 0,
+  power: 0,
+  temperature: 29
+};
 
 export default function App() {
-  const [accepted, setAccepted] = useState(false);
-  const [countdown, setCountdown] = useState(3);
-  const [entered, setEntered] = useState(false);
+  const [vehicle, setVehicle] = useState("G3");
+  const [page, setPage] = useState("Dashboard");
+  const [mode, setMode] = useState(null);
 
-  const [screen, setScreen] = useState("home");
-  const [vehicle, setVehicle] = useState(null);
-
-  const [device, setDevice] = useState(null);
-  const [serialNumber, setSerialNumber] = useState("");
-  const [detectedModel, setDetectedModel] = useState("");
-  const [message, setMessage] = useState("");
+  const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
-  const [mode, setMode] = useState("demo");
+  const [deviceName, setDeviceName] = useState("");
 
+  const [lightConfirmed, setLightConfirmed] = useState(false);
+  const [lights, setLights] = useState(false);
+
+  const [telemetry, setTelemetry] = useState(initialTelemetry);
+
+  const [flashProgress, setFlashProgress] = useState(0);
+  const [flashing, setFlashing] = useState(false);
+  const [flashMessage, setFlashMessage] = useState("");
+
+  const [fieldWeakening, setFieldWeakening] = useState(0);
+  const [powerLevel, setPowerLevel] = useState(50);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const currentVehicle = VEHICLES[vehicle];
+
+  // Demo telemetry
   useEffect(() => {
-    if (!accepted || entered || countdown <= 0) return;
+    if (mode !== "demo") return;
 
-    const timer = setTimeout(() => {
-      setCountdown(v => Math.max(0, v - 1));
-    }, 1000);
+    const timer = setInterval(() => {
+      setTelemetry({
+        speed: Math.floor(Math.random() * 8) + 18,
+        battery: Math.floor(Math.random() * 15) + 75,
+        current: Math.floor(Math.random() * 8) + 4,
+        power: Math.floor(Math.random() * 350) + 350,
+        temperature: Math.floor(Math.random() * 8) + 29
+      });
+    }, 1800);
 
-    return () => clearTimeout(timer);
-  }, [accepted, entered, countdown]);
+    return () => clearInterval(timer);
+  }, [mode]);
 
-  function selectVehicle(selected) {
-    setVehicle(selected);
-    setDevice(null);
-    setSerialNumber("");
-    setDetectedModel("");
-    setMessage("");
-    setMode("demo");
-    setScreen("connect");
-  }
+  // Demo flash animation only
+  useEffect(() => {
+    if (!flashing) return;
 
-  async function connectScooter() {
-    const support = getBluetoothSupport();
+    const timer = setInterval(() => {
+      setFlashProgress(previous => {
+        if (previous >= 100) {
+          clearInterval(timer);
+          setFlashing(false);
+          setFlashMessage("DEMO COMPLETED - NO FIRMWARE WRITTEN");
+          return 100;
+        }
 
-    if (!support.supported) {
-      setMessage(support.message);
+        return Math.min(previous + 2, 100);
+      });
+    }, 120);
+
+    return () => clearInterval(timer);
+  }, [flashing]);
+
+  // Bluetooth connection
+  async function connectBluetooth() {
+    if (!navigator.bluetooth) {
+      alert("Web Bluetooth is unavailable in this browser.");
       return;
     }
 
     try {
       setConnecting(true);
-      setMessage("SEARCHING FOR SCOOTER...");
 
-      const result = await connectToZt3Candidate();
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true
+      });
 
-      const selectedDevice = result.device;
-      const serial = result.serialNumber || "";
-      const model = result.model || "";
-
-      if (!model || (!serial.startsWith("1C") && !serial.startsWith("1K"))) {
-        selectedDevice.gatt?.disconnect();
-        throw new Error("UNSUPPORTED SCOOTER");
+      if (!device.gatt) {
+        throw new Error("GATT is unavailable.");
       }
 
-      selectedDevice.addEventListener(
-        "gattserverdisconnected",
-        () => {
-          setDevice(null);
-          setSerialNumber("");
-          setDetectedModel("");
-          setMode("demo");
-          setMessage("CONNECTION LOST");
-          setScreen("connect");
-        }
-      );
+      await device.gatt.connect();
 
-      setDevice(selectedDevice);
-      setSerialNumber(serial);
-      setDetectedModel(model);
+      setConnected(true);
       setMode("connected");
+      setDeviceName(device.name || "Unknown scooter");
 
-      setMessage(`CONNECTED: ${model}`);
+      // Reset light confirmation after every connection
+      setLightConfirmed(false);
+      setLights(false);
 
-      setScreen("controls");
+      // Automatically open the light identification page
+      setPage("Lighting");
+
+      device.addEventListener("gattserverdisconnected", () => {
+        setConnected(false);
+        setMode(null);
+        setDeviceName("");
+        setLightConfirmed(false);
+        setLights(false);
+        setPage("Dashboard");
+      });
 
     } catch (error) {
-      setMessage(getBluetoothErrorMessage(error));
+      console.error(error);
+      alert("Bluetooth connection failed: " + error.message);
     } finally {
       setConnecting(false);
     }
   }
 
+  function disconnectBluetooth() {
+    setConnected(false);
+    setMode(null);
+    setDeviceName("");
+    setLightConfirmed(false);
+    setLights(false);
+    setPage("Dashboard");
+  }
+
   function startDemo() {
+    setConnected(false);
     setMode("demo");
-    setDevice(null);
-    setSerialNumber("");
-    setDetectedModel("");
-    setMessage("");
-    setScreen("controls");
+    setPage("Dashboard");
+    setLightConfirmed(true);
+    setTelemetry(initialTelemetry);
   }
 
-  function backToConnect() {
-    if (device?.gatt?.connected) {
-      device.gatt.disconnect();
-    }
+  function changeVehicle(key) {
+    if (connected) disconnectBluetooth();
 
-    setDevice(null);
-    setSerialNumber("");
-    setDetectedModel("");
-    setMode("demo");
-    setScreen("connect");
+    setVehicle(key);
+    setMode(null);
+    setPage("Dashboard");
   }
 
-  if (!entered) {
+  function startFlashDemo() {
+    setFlashProgress(0);
+    setFlashMessage("SIMULATION RUNNING");
+    setFlashing(true);
+  }
+
+  function cancelFlash() {
+    setFlashing(false);
+    setFlashProgress(0);
+    setFlashMessage("DEMO CANCELLED");
+  }
+
+  function confirmLight() {
+    setLights(!lights);
+    setLightConfirmed(true);
+  }
+
+  const navItems = [
+    { name: "Dashboard", icon: Home },
+    { name: "Telemetry", icon: Activity },
+    { name: "Performance", icon: Zap },
+    { name: "Flash Lab", icon: Cpu },
+    { name: "Lighting", icon: Lightbulb },
+    { name: "Settings", icon: Settings }
+  ];
+
+  function Stat({ icon: Icon, label, value, unit }) {
     return (
-      <main className="aeronix-flow safety-screen">
-        <section className="connect-card safety-card">
-
-          <div className="flow-eyebrow">
-            AERONIX / SAFETY NOTICE
-          </div>
-
-          <h1>Before you enter.</h1>
-
-          <p>
-            Willkommen bei AERONIX. Alle Lab-Regler,
-            Messwerte und Flash-Abläufe sind in dieser
-            Version ausschließlich Simulationen.
-          </p>
-
-          <div className="safety-notice">
-            <strong>USE AT YOUR OWN RISK</strong>
-
-            <p>
-              Es werden keine Firmware-Dateien übertragen
-              und keine Einstellungen am Scooter verändert.
-              Die angezeigten Versionen und Werte dienen
-              nur der visuellen Demonstration.
-            </p>
-          </div>
-
-          <label className="safety-checkbox">
-            <input
-              type="checkbox"
-              checked={accepted}
-              onChange={e => {
-                setAccepted(e.target.checked);
-                setCountdown(3);
-              }}
-            />
-
-            <span>
-              Ich habe den Hinweis gelesen und verstanden.
-            </span>
-          </label>
-
-          <button
-            className="flow-primary"
-            disabled={!accepted || countdown > 0}
-            onClick={() => setEntered(true)}
-          >
-            {!accepted
-              ? "BITTE BESTÄTIGEN"
-              : countdown > 0
-                ? `BITTE WARTEN · ${countdown}`
-                : "ENTER AERONIX →"}
-          </button>
-
-          <div className="safety-footer">
-            AERONIX CONTROL CENTER · DEMO ENVIRONMENT
-          </div>
-
-        </section>
-      </main>
+      <div className="stat-card">
+        <div className="stat-top">
+          <span>{label}</span>
+          <Icon size={18} />
+        </div>
+        <div className="stat-value">
+          {value}<small>{unit}</small>
+        </div>
+      </div>
     );
   }
 
-  if (screen === "home") {
-    return <AeronixSplash onEnter={selectVehicle} />;
-  }
+  return (
+    <div className="app-shell">
 
-  if (screen === "connect") {
-    return (
-      <main className="aeronix-flow connect-screen">
+      <header className="topbar">
+        <button className="brand" onClick={() => setPage("Dashboard")}>
+          <span className="brand-icon">A</span>
+          <span>AERONIX</span>
+        </button>
 
-        <header className="flow-header">
-          <button onClick={() => setScreen("home")}>
-            ← GARAGE
-          </button>
+        <div className="top-status">
+          <span className={`status-dot ${connected || mode === "demo" ? "green" : ""}`} />
+          {connected ? "CONNECTED" : mode === "demo" ? "DEMO MODE" : "STANDBY"}
+        </div>
 
-          <b>AERONIX</b>
-          <span>VEHICLE LINK</span>
-        </header>
+        <button
+          className="icon-button mobile-menu"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <Menu />
+        </button>
+      </header>
 
-        <section className="connect-hero">
+      <div className="layout">
 
-          <div className="connect-glow connect-glow-one" />
-          <div className="connect-glow connect-glow-two" />
+        <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
+          <div className="side-label">MAIN MENU</div>
 
-          <div className="connect-heading">
-            <span className="flow-eyebrow">
-              SELECTED VEHICLE / 01
-            </span>
-
-            <h1>Connect your scooter.</h1>
-
-            <p>
-              Choose your connection mode to enter
-              the AERONIX control center.
-            </p>
-          </div>
-
-          <div className="connect-scooter">
-            <div className="connect-scan-ring" />
-
-            <img
-              src={vehicle?.image}
-              alt={vehicle?.name}
-            />
-          </div>
-
-          <div className="connect-model">
-            <span>SEGWAY / AERONIX</span>
-            <h2>{vehicle?.name}</h2>
-            <p>{vehicle?.subtitle}</p>
-          </div>
-
-          <div className="connect-actions">
-
+          {navItems.map(({ name, icon: Icon }) => (
             <button
-              className="flow-primary"
-              onClick={connectScooter}
-              disabled={connecting}
+              key={name}
+              className={`nav-item ${page === name ? "active" : ""}`}
+              onClick={() => {
+                setPage(name);
+                setMenuOpen(false);
+              }}
             >
-              {connecting
-                ? "SEARCHING FOR SCOOTER ..."
-                : "CONNECT VIA BLUETOOTH"}
+              <Icon size={18} />
+              {name}
             </button>
+          ))}
 
-            <button
-              className="flow-secondary"
-              onClick={startDemo}
-            >
-              <span>◈</span> ENTER DEMO MODE
-            </button>
-
+          <div className="sidebar-bottom">
+            <Shield size={17} />
+            <span>READ-ONLY SAFETY MODE</span>
           </div>
+        </aside>
 
-          {message && (
-            <div className="flow-message">
-              {message}
-            </div>
+        <main className="main-content">
+
+          {!mode ? (
+            <section className="welcome-screen">
+
+              <div className="welcome-heading">
+                <span className="eyebrow">AERONIX CONTROL CENTER</span>
+                <h1>CONNECT YOUR <span>SCOOTER.</span></h1>
+                <p>Select your vehicle to continue.</p>
+              </div>
+
+              <div className="vehicle-grid">
+                {Object.entries(VEHICLES).map(([key, item]) => (
+                  <button
+                    key={key}
+                    className={`vehicle-card ${vehicle === key ? "selected" : ""}`}
+                    onClick={() => changeVehicle(key)}
+                  >
+                    <div className="vehicle-card-top">
+                      <span>{item.model}</span>
+                      {vehicle === key && <Check size={18} />}
+                    </div>
+
+                    <div className="vehicle-image">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        onError={e => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                      <div className="vehicle-placeholder">
+                        <span>{key}</span>
+                        <small>ADD ORIGINAL SIDE IMAGE</small>
+                      </div>
+                    </div>
+
+                    <h2>{item.name}</h2>
+                    <span className="vehicle-link">
+                      SELECT VEHICLE →
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="connect-options">
+                <button
+                  className="primary-button"
+                  onClick={connectBluetooth}
+                  disabled={connecting}
+                >
+                  <Bluetooth size={19} />
+                  {connecting ? "SEARCHING..." : "CONNECT VIA BLUETOOTH"}
+                </button>
+
+                <button className="secondary-button" onClick={startDemo}>
+                  <Play size={18} />
+                  ENTER DEMO MODE
+                </button>
+              </div>
+
+              <p className="notice">
+                Bluetooth compatibility depends on your browser and scooter.
+              </p>
+            </section>
+
+          ) : (
+
+            <>
+              <div className="page-heading">
+                <div>
+                  <span className="eyebrow">
+                    {currentVehicle.model} / CONTROL CENTER
+                  </span>
+                  <h1>{page.toUpperCase()}</h1>
+                  <p>
+                    {mode === "demo"
+                      ? "Simulation environment"
+                      : deviceName}
+                  </p>
+                </div>
+
+                <div className="connection-pill">
+                  <span className="status-dot green" />
+                  {mode === "demo" ? "DEMO" : "CONNECTED"}
+                </div>
+              </div>
+
+              {page === "Dashboard" && (
+                <>
+                  <div className="vehicle-banner">
+                    <div>
+                      <span className="eyebrow">ACTIVE VEHICLE</span>
+                      <h2>{currentVehicle.name}</h2>
+                      <p>{mode === "demo" ? "Simulation environment" : deviceName}</p>
+                    </div>
+                    <div className="banner-symbol">
+                      <Gauge size={64} />
+                    </div>
+                  </div>
+
+                  <div className="stats-grid">
+                    <Stat icon={Gauge} label="SPEED" value={telemetry.speed} unit="km/h" />
+                    <Stat icon={Battery} label="BATTERY" value={telemetry.battery} unit="%" />
+                    <Stat icon={Zap} label="CURRENT" value={telemetry.current} unit="A*" />
+                    <Stat icon={Activity} label="POWER" value={telemetry.power} unit="W*" />
+                    <Stat icon={Thermometer} label="MOTOR TEMP" value={telemetry.temperature} unit="°C*" />
+                  </div>
+
+                  <div className="panel">
+                    <h3>SYSTEM STATUS</h3>
+                    <div className="status-row">
+                      <span>Bluetooth</span>
+                      <strong>{connected ? "Connected" : "Demo"}</strong>
+                    </div>
+                    <div className="status-row">
+                      <span>Light identification</span>
+                      <strong>{lightConfirmed ? "Confirmed" : "Pending"}</strong>
+                    </div>
+                    <div className="status-row">
+                      <span>Firmware operations</span>
+                      <strong>Disabled</strong>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {page === "Telemetry" && (
+                <div className="panel">
+                  <h3>TELEMETRY MONITOR</h3>
+                  <div className="stats-grid">
+                    <Stat icon={Gauge} label="SPEED" value={telemetry.speed} unit="km/h" />
+                    <Stat icon={Battery} label="BATTERY" value={telemetry.battery} unit="%" />
+                    <Stat icon={Zap} label="CURRENT" value={telemetry.current} unit="A*" />
+                    <Stat icon={Activity} label="POWER" value={telemetry.power} unit="W*" />
+                    <Stat icon={Thermometer} label="TEMPERATURE" value={telemetry.temperature} unit="°C*" />
+                  </div>
+                  <p className="notice">
+                    Demo values only. Bluetooth connection does not automatically provide telemetry.
+                  </p>
+                </div>
+              )}
+
+              {page === "Performance" && (
+                <div className="panel">
+                  <h3>PERFORMANCE LAB</h3>
+                  <p className="notice">
+                    Visual simulation controls only. No motor commands are sent.
+                  </p>
+
+                  <label>FIELD WEAKENING — UI SIMULATION</label>
+                  <div className="slider-value">{fieldWeakening}%</div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={fieldWeakening}
+                    onChange={e => setFieldWeakening(Number(e.target.value))}
+                  />
+
+                  <div className="range-labels">
+                    <span>0%</span><span>50%</span><span>100%</span>
+                  </div>
+
+                  <label>POWER LEVEL — UI SIMULATION</label>
+                  <div className="slider-value">{powerLevel}%</div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={powerLevel}
+                    onChange={e => setPowerLevel(Number(e.target.value))}
+                  />
+
+                  <div className="safety-notice">
+                    <Shield size={20} />
+                    Simulation only. No motor-controller writes are enabled.
+                  </div>
+                </div>
+              )}
+
+              {page === "Flash Lab" && (
+                <div className="panel flash-panel">
+                  <div className="flash-icon"><Cpu size={36} /></div>
+                  <h2>FIRMWARE LAB</h2>
+                  <p>Visual flashing workflow demonstration.</p>
+
+                  <div className="flash-status">
+                    <span>SIMULATION PROGRESS</span>
+                    <strong>{flashProgress}%</strong>
+                  </div>
+
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${flashProgress}%` }}
+                    />
+                  </div>
+
+                  <p className="flash-message">
+                    {flashMessage || "READY TO SIMULATE"}
+                  </p>
+
+                  {!flashing ? (
+                    <button className="primary-button full" onClick={startFlashDemo}>
+                      <Play size={18} /> START DEMO FLASH
+                    </button>
+                  ) : (
+                    <button className="danger-button full" onClick={cancelFlash}>
+                      <Pause size={18} /> CANCEL SIMULATION
+                    </button>
+                  )}
+
+                  <div className="safety-notice">
+                    <Shield size={20} />
+                    No firmware is downloaded or written.
+                  </div>
+                </div>
+              )}
+
+              {page === "Lighting" && (
+                <div className="panel lighting-panel">
+                  <Lightbulb size={38} />
+
+                  <h2>LIGHT IDENTIFICATION</h2>
+
+                  <p>
+                    Bluetooth connection established.
+                    Press the button below to confirm your scooter.
+                  </p>
+
+                  <div className={`light-preview ${lights ? "lights-on" : ""}`}>
+                    <div className="light-scooter">
+                      <div className="light-front" />
+                      <div className="light-rear" />
+                    </div>
+
+                    <span>
+                      {lightConfirmed
+                        ? "SCOOTER IDENTIFIED"
+                        : "WAITING FOR CONFIRMATION"}
+                    </span>
+                  </div>
+
+                  <button
+                    className="primary-button full"
+                    onClick={confirmLight}
+                  >
+                    <Lightbulb size={18} />
+                    {lightConfirmed
+                      ? "LIGHT TEST AGAIN"
+                      : "PRESS LIGHT TO IDENTIFY"}
+                  </button>
+
+                  {lightConfirmed && (
+                    <button
+                      className="secondary-button full"
+                      onClick={() => setPage("Dashboard")}
+                    >
+                      <Check size={18} />
+                      CONTINUE TO DASHBOARD
+                    </button>
+                  )}
+
+                  <div className="safety-notice">
+                    <Shield size={20} />
+                    This button confirms identification inside AERONIX.
+                    Physical scooter lights are not controlled.
+                  </div>
+                </div>
+              )}
+
+              {page === "Settings" && (
+                <div className="panel">
+                  <h3>SETTINGS</h3>
+
+                  <div className="status-row">
+                    <span>Selected scooter</span>
+                    <strong>{currentVehicle.model}</strong>
+                  </div>
+
+                  <div className="status-row">
+                    <span>Connection mode</span>
+                    <strong>{mode}</strong>
+                  </div>
+
+                  <button
+                    className="secondary-button full"
+                    onClick={disconnectBluetooth}
+                  >
+                    <Bluetooth size={18} /> DISCONNECT
+                  </button>
+
+                  <button
+                    className="danger-button full"
+                    onClick={() => {
+                      disconnectBluetooth();
+                      setMode(null);
+                      setPage("Dashboard");
+                    }}
+                  >
+                    EXIT CONTROL CENTER
+                  </button>
+                </div>
+              )}
+
+            </>
           )}
 
-          <div className="connect-footer">
-            <span>BLUETOOTH LINK</span>
-            <span>OR</span>
-            <span>LOCAL DEMO</span>
-          </div>
+          <footer>
+            AERONIX © 2026
+            <span>DIAGNOSTIC AND DEMO ENVIRONMENT</span>
+          </footer>
 
-        </section>
-      </main>
-    );
-  }
-
-  if (screen === "controls") {
-    return (
-      <AeronixInteractiveLab
-        vehicle={vehicle}
-        connection={mode}
-        deviceName={
-          mode === "connected"
-            ? detectedModel
-            : ""
-        }
-        serialNumber={serialNumber}
-        onBack={backToConnect}
-      />
-    );
-  }
-
-  return null;
+        </main>
+      </div>
+    </div>
+  );
 }
