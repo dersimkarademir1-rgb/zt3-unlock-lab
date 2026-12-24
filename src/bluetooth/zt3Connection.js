@@ -1,60 +1,83 @@
-const ZT3_NAME_FILTERS = [
-  { namePrefix: "Ninebot ZT3" },
-  { namePrefix: "ZT3" },
-];
 
-export function getBluetoothSupport(
-  browserNavigator = globalThis.navigator,
-  secureContext = globalThis.isSecureContext,
-) {
-  if (!secureContext) {
+export function getBluetoothSupport() {
+  if (!globalThis.isSecureContext) {
     return {
       supported: false,
-      message: "Bluetooth requires a secure HTTPS page. Open this site on its GitHub Pages URL.",
+      message: "Bluetooth requires HTTPS."
     };
   }
 
-  if (!browserNavigator?.bluetooth?.requestDevice) {
+  if (!navigator.bluetooth?.requestDevice) {
     return {
       supported: false,
-      message:
-        "Web Bluetooth is unavailable in this browser. On iPhone, use a Bluefy version that exposes Web Bluetooth; Safari does not provide this API.",
+      message: "Web Bluetooth is unavailable. Open AERONIX in Bluefy."
     };
   }
 
   return { supported: true, message: "" };
 }
 
-export async function connectToZt3Candidate(bluetooth = globalThis.navigator?.bluetooth) {
-  if (!bluetooth?.requestDevice) {
-    throw new Error("Web Bluetooth is unavailable in this browser.");
+export async function connectToZt3Candidate() {
+  if (!navigator.bluetooth?.requestDevice) {
+    throw new Error("Web Bluetooth is unavailable.");
   }
 
-  const device = await bluetooth.requestDevice({
-    filters: ZT3_NAME_FILTERS,
+  const device = await navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: [
+      "device_information"
+    ]
   });
 
   if (!device.gatt) {
-    throw new Error("The selected device does not expose a Bluetooth GATT connection.");
+    throw new Error("Device does not support GATT.");
   }
 
-  await device.gatt.connect();
-  return device;
+  const server = await device.gatt.connect();
+
+  let serialNumber = "";
+
+  try {
+    const service = await server.getPrimaryService(
+      "device_information"
+    );
+
+    const characteristic = await service.getCharacteristic(
+      "serial_number_string"
+    );
+
+    const value = await characteristic.readValue();
+
+    serialNumber = new TextDecoder()
+      .decode(value)
+      .replace(/\0/g, "")
+      .trim();
+  } catch {
+    serialNumber = "";
+  }
+
+  return {
+    device,
+    server,
+    serialNumber
+  };
 }
 
 export function getBluetoothErrorMessage(error) {
   switch (error?.name) {
     case "NotFoundError":
-      return "No device was selected. No connection was made.";
+      return "No scooter selected.";
+
     case "SecurityError":
-      return "Bluetooth access was blocked. Check browser permissions and use the site over HTTPS.";
+      return "Bluetooth permission denied.";
+
     case "NetworkError":
-      return "The device could not be reached. Make sure it is nearby and try again.";
+      return "Connection failed. Try again.";
+
     case "NotSupportedError":
-      return "This browser does not support the requested Bluetooth connection.";
-    case "InvalidStateError":
-      return "Bluetooth is not ready. Check that it is enabled on your device.";
+      return "Bluetooth is not supported.";
+
     default:
-      return error?.message || "Bluetooth connection failed. No scooter data was read.";
+      return error?.message || "Bluetooth connection failed.";
   }
 }
