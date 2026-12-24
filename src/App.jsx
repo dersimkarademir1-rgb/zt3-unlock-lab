@@ -2,10 +2,13 @@
 import React, { useEffect, useState } from "react";
 import AeronixSplash from "./AeronixSplash.jsx";
 import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
+
 import {
   getBluetoothSupport,
-  getBluetoothErrorMessage
+  getBluetoothErrorMessage,
+  connectToZt3Candidate
 } from "./bluetooth/zt3Connection.js";
+
 import "./aeronix-flow.css";
 
 export default function App() {
@@ -45,56 +48,39 @@ export default function App() {
     const support = getBluetoothSupport();
 
     if (!support.supported) {
-      setMessage(
-        support.message ||
-        "Bluetooth wird von diesem Browser nicht unterstützt."
-      );
+      setMessage(support.message);
       return;
     }
 
     try {
       setConnecting(true);
-      setMessage("Bluetooth-Geräte werden gesucht …");
+      setMessage("SEARCHING FOR BLUETOOTH DEVICE...");
 
-      const selected = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: ["device_information"]
-      });
+      const result = await connectToZt3Candidate();
 
-      if (!selected.gatt) {
-        throw new Error("Keine GATT-Verbindung verfügbar.");
-      }
+      const selectedDevice = result.device;
 
-      setMessage("Verbindung wird hergestellt …");
+      selectedDevice.addEventListener(
+        "gattserverdisconnected",
+        () => {
+          setDevice(null);
+          setSerialNumber("");
+          setMode("demo");
+          setMessage("CONNECTION LOST");
+          setScreen("connect");
+        }
+      );
 
-      await selected.gatt.connect();
-      setDevice(selected);
+      setDevice(selectedDevice);
+      setSerialNumber(result.serialNumber);
       setMode("connected");
 
-      let serial = "";
+      setMessage(
+        `CONNECTED: ${selectedDevice.name || "BLUETOOTH DEVICE"}`
+      );
 
-      try {
-        const service = await selected.gatt.getPrimaryService(
-          "device_information"
-        );
-
-        const characteristic = await service.getCharacteristic(
-          "serial_number_string"
-        );
-
-        const value = await characteristic.readValue();
-
-        serial = new TextDecoder()
-          .decode(value)
-          .replace(/\0/g, "")
-          .trim();
-      } catch {
-        serial = "";
-      }
-
-      setSerialNumber(serial);
-      setMessage("Bluetooth-Verbindung hergestellt.");
       setScreen("controls");
+
     } catch (error) {
       setMessage(getBluetoothErrorMessage(error));
     } finally {
@@ -105,6 +91,8 @@ export default function App() {
   function startDemo() {
     setMode("demo");
     setDevice(null);
+    setSerialNumber("");
+    setMessage("");
     setScreen("controls");
   }
 
@@ -116,6 +104,7 @@ export default function App() {
     return (
       <main className="aeronix-flow safety-screen">
         <section className="connect-card safety-card">
+
           <div className="flow-eyebrow">
             AERONIX / SAFETY NOTICE
           </div>
@@ -130,6 +119,7 @@ export default function App() {
 
           <div className="safety-notice">
             <strong>USE AT YOUR OWN RISK</strong>
+
             <p>
               Es werden keine Firmware-Dateien übertragen
               und keine Einstellungen am Scooter verändert.
@@ -147,6 +137,7 @@ export default function App() {
                 setCountdown(3);
               }}
             />
+
             <span>
               Ich habe den Hinweis gelesen und verstanden.
             </span>
@@ -167,27 +158,33 @@ export default function App() {
           <div className="safety-footer">
             AERONIX CONTROL CENTER · DEMO ENVIRONMENT
           </div>
+
         </section>
       </main>
     );
   }
 
   if (screen === "home") {
-    return <AeronixSplash onEnter={selectVehicle} />;
+    return (
+      <AeronixSplash onEnter={selectVehicle} />
+    );
   }
 
   if (screen === "connect") {
     return (
       <main className="aeronix-flow connect-screen">
+
         <header className="flow-header">
           <button onClick={() => setScreen("home")}>
             ← GARAGE
           </button>
+
           <b>AERONIX</b>
           <span>VEHICLE LINK</span>
         </header>
 
         <section className="connect-hero">
+
           <div className="connect-glow connect-glow-one" />
           <div className="connect-glow connect-glow-two" />
 
@@ -195,7 +192,9 @@ export default function App() {
             <span className="flow-eyebrow">
               SELECTED VEHICLE / 01
             </span>
+
             <h1>Connect your scooter.</h1>
+
             <p>
               Choose your connection mode to enter
               the AERONIX control center.
@@ -204,6 +203,7 @@ export default function App() {
 
           <div className="connect-scooter">
             <div className="connect-scan-ring" />
+
             <img
               src={vehicle?.image}
               alt={vehicle?.name}
@@ -217,6 +217,7 @@ export default function App() {
           </div>
 
           <div className="connect-actions">
+
             <button
               className="flow-primary"
               onClick={connectScooter}
@@ -233,6 +234,7 @@ export default function App() {
             >
               <span>◈</span> ENTER DEMO MODE
             </button>
+
           </div>
 
           {message && (
@@ -246,6 +248,7 @@ export default function App() {
             <span>OR</span>
             <span>LOCAL DEMO</span>
           </div>
+
         </section>
       </main>
     );
