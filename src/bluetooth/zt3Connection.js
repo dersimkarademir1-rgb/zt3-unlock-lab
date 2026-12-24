@@ -1,10 +1,7 @@
 
 export function getBluetoothSupport() {
   if (!globalThis.isSecureContext) {
-    return {
-      supported: false,
-      message: "Bluetooth requires HTTPS."
-    };
+    return { supported: false, message: "Bluetooth requires HTTPS." };
   }
 
   if (!navigator.bluetooth?.requestDevice) {
@@ -24,9 +21,7 @@ export async function connectToZt3Candidate() {
 
   const device = await navigator.bluetooth.requestDevice({
     acceptAllDevices: true,
-    optionalServices: [
-      "device_information"
-    ]
+    optionalServices: ["device_information"]
   });
 
   if (!device.gatt) {
@@ -38,14 +33,10 @@ export async function connectToZt3Candidate() {
   let serialNumber = "";
 
   try {
-    const service = await server.getPrimaryService(
-      "device_information"
-    );
-
+    const service = await server.getPrimaryService("device_information");
     const characteristic = await service.getCharacteristic(
       "serial_number_string"
     );
-
     const value = await characteristic.readValue();
 
     serialNumber = new TextDecoder()
@@ -56,27 +47,28 @@ export async function connectToZt3Candidate() {
     serialNumber = "";
   }
 
-  return {
-    device,
-    server,
-    serialNumber
-  };
+  if (serialNumber.startsWith("1C")) {
+    return { device, server, serialNumber, model: "G3 Max" };
+  }
+
+  if (serialNumber.startsWith("1K")) {
+    return { device, server, serialNumber, model: "ZT3" };
+  }
+
+  await device.gatt.disconnect();
+  throw new Error("Dieses Gerät ist kein unterstützter G3 Max oder ZT3.");
 }
 
 export function getBluetoothErrorMessage(error) {
   switch (error?.name) {
     case "NotFoundError":
       return "No scooter selected.";
-
     case "SecurityError":
       return "Bluetooth permission denied.";
-
     case "NetworkError":
       return "Connection failed. Try again.";
-
     case "NotSupportedError":
       return "Bluetooth is not supported.";
-
     default:
       return error?.message || "Bluetooth connection failed.";
   }
