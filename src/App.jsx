@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import AeronixSplash from "./AeronixSplash.jsx";
 import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
@@ -15,14 +14,16 @@ export default function App() {
 
   const [screen, setScreen] = useState("home");
   const [vehicle, setVehicle] = useState(null);
+
   const [device, setDevice] = useState(null);
+  const [serialNumber, setSerialNumber] = useState("");
   const [connectionMessage, setConnectionMessage] = useState("");
+  const [connecting, setConnecting] = useState(false);
 
   const [progress, setProgress] = useState(0);
   const [flashing, setFlashing] = useState(false);
   const [finished, setFinished] = useState(false);
 
-  // Drei-Sekunden-Freigabe nach Bestätigung
   useEffect(() => {
     if (!accepted || entered || countdown <= 0) return;
 
@@ -33,7 +34,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [accepted, entered, countdown]);
 
-  // Virtuelle Flash-Animation
+  // Ausschließlich virtuelle Animation – kein Firmware-Transfer.
   useEffect(() => {
     if (!flashing) return;
 
@@ -45,6 +46,7 @@ export default function App() {
           setFinished(true);
           return 100;
         }
+
         return Math.min(old + 2, 100);
       });
     }, 120);
@@ -55,6 +57,7 @@ export default function App() {
   function selectVehicle(selected) {
     setVehicle(selected);
     setDevice(null);
+    setSerialNumber("");
     setConnectionMessage("");
     setScreen("connect");
   }
@@ -63,122 +66,136 @@ export default function App() {
     const support = getBluetoothSupport();
 
     if (!support.supported) {
-      setConnectionMessage(support.message);
+      setConnectionMessage(
+        support.message ||
+        "Bluetooth wird von diesem Browser nicht unterstützt."
+      );
       return;
     }
 
     try {
+      setConnecting(true);
       setConnectionMessage("Bluetooth-Geräte werden gesucht …");
 
-      // Keine festen Namensfilter:
-      // Das Gerät wird manuell ausgewählt.
-      // Es werden keine Fahrzeugparameter verändert.
       const selected = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true
+        acceptAllDevices: true,
+        optionalServices: ["device_information"]
       });
 
+      setConnectionMessage(
+        `${selected.name || "Unbekanntes Gerät"} ausgewählt. Verbindung wird hergestellt …`
+      );
+
       if (!selected.gatt) {
-        throw new Error(
-          "Dieses Gerät bietet keine passende GATT-Verbindung."
-        );
+        throw new Error("Dieses Gerät unterstützt keine GATT-Verbindung.");
       }
 
       await selected.gatt.connect();
 
       setDevice(selected);
+
+      // Nur standardisierte Geräteinformationen lesen.
+      // Keine Motor-, Akku-, Controller- oder Firmware-Daten verändern.
+      let reportedSerial = "";
+
+      try {
+        const service = await selected.gatt.getPrimaryService(
+          "device_information"
+        );
+
+        const characteristic = await service.getCharacteristic(
+          "serial_number_string"
+        );
+
+        const value = await characteristic.readValue();
+        reportedSerial = new TextDecoder()
+          .decode(value)
+          .replace(/\0/g, "")
+          .trim();
+      } catch {
+        reportedSerial = "";
+      }
+
+      setSerialNumber(reportedSerial);
+
       setConnectionMessage(
-        "Bluetooth-Verbindung hergestellt. AERONIX zeigt weiterhin nur Demo-Werte an."
+        "Bluetooth-Verbindung hergestellt."
       );
+
       setScreen("controls");
     } catch (error) {
       setConnectionMessage(getBluetoothErrorMessage(error));
+    } finally {
+      setConnecting(false);
     }
   }
 
   function startDemo() {
+    // Demo öffnet das Dashboard. Kein automatischer Flash.
+    setFlashing(false);
+    setProgress(0);
+    setFinished(false);
+    setScreen("controls");
+  }
+
+  function startVirtualFlash() {
     setProgress(0);
     setFinished(false);
     setFlashing(true);
     setScreen("flash");
   }
 
-  function cancelDemo() {
+  function cancelVirtualFlash() {
     setFlashing(false);
     setProgress(0);
     setFinished(false);
+    setScreen("controls");
+  }
+
+  function goBackToConnect() {
     setScreen("connect");
   }
 
-  // Sicherheitshinweis beim ersten Website-Aufruf
   if (!entered) {
     return (
-      <main className="aeronix-flow" style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center"
-      }}>
-        <section className="connect-card" style={{
-          maxWidth: "540px",
-          margin: "20px auto"
-        }}>
+      <main
+        className="aeronix-flow safety-screen"
+        style={{
+          minHeight: "100vh",
+          display: "grid",
+          placeItems: "center"
+        }}
+      >
+        <section className="connect-card safety-card">
           <div className="flow-eyebrow">
             AERONIX / SAFETY NOTICE
           </div>
 
-          <h1 style={{ fontSize: "30px" }}>
-            Before you enter.
-          </h1>
+          <h1>Before you enter.</h1>
 
-          <p style={{
-            textAlign: "left",
-            lineHeight: 1.8,
-            color: "#b4c5d5"
-          }}>
+          <p>
             AERONIX ist ein experimentelles Interface.
             Die angezeigten Werte und Einstellungen dienen
             ausschließlich der Demonstration.
           </p>
 
-          <div style={{
-            textAlign: "left",
-            padding: "15px",
-            margin: "20px 0",
-            border: "1px solid #34516a",
-            borderRadius: "10px",
-            background: "#0b1722",
-            color: "#a9bdce",
-            fontSize: "12px",
-            lineHeight: 1.8
-          }}>
-            <strong style={{ color: "#78caff" }}>
-              WICHTIGER HINWEIS
-            </strong>
+          <div className="safety-notice">
+            <strong>WICHTIGER HINWEIS</strong>
+
             <p>
-              Keine Funktion dieser Demo ist für Änderungen
-              an Controller, Akku, Motor oder Firmware gedacht.
-              Der virtuelle Flash-Vorgang überträgt keine Daten.
+              Alle Lab-Regler und Flash-Animationen sind
+              ausschließlich visuelle Simulationen.
+              Es werden keine Einstellungen an Controller,
+              Akku, Motor oder Firmware übertragen.
             </p>
+
             <p>
-              Verwende keine experimentellen Einstellungen
-              während der Fahrt. Beachte die geltenden
-              Verkehrsregeln und Herstellervorgaben.
-            </p>
-            <p>
-              Die Bestätigung dieses Hinweises ist kein
-              Verzicht auf gesetzliche Rechte oder Ansprüche.
+              Beachte immer die geltenden Verkehrsregeln
+              und die Herstellervorgaben.
             </p>
           </div>
 
-          <label style={{
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "12px",
-            textAlign: "left",
-            fontSize: "12px",
-            color: "#dce9f5",
-            lineHeight: 1.6,
-            cursor: "pointer"
-          }}>
+          <label className="safety-checkbox">
             <input
               type="checkbox"
               checked={accepted}
@@ -186,17 +203,12 @@ export default function App() {
                 setAccepted(event.target.checked);
                 setCountdown(3);
               }}
-              style={{
-                width: "19px",
-                height: "19px",
-                flexShrink: 0,
-                accentColor: "#55baff"
-              }}
             />
+
             <span>
               Ich habe den Sicherheitshinweis gelesen und
-              verstanden. Ich nutze AERONIX nur als
-              Demo- und Visualisierungsoberfläche.
+              verstanden. Ich nutze AERONIX nur als Demo-
+              und Visualisierungsoberfläche.
             </span>
           </label>
 
@@ -204,14 +216,6 @@ export default function App() {
             className="flow-primary"
             disabled={!accepted || countdown > 0}
             onClick={() => setEntered(true)}
-            style={{
-              width: "100%",
-              marginTop: "24px",
-              opacity: accepted && countdown === 0 ? 1 : 0.4,
-              cursor: accepted && countdown === 0
-                ? "pointer"
-                : "not-allowed"
-            }}
           >
             {!accepted
               ? "BITTE ZUERST BESTÄTIGEN"
@@ -220,13 +224,9 @@ export default function App() {
                 : "ENTER AERONIX →"}
           </button>
 
-          <p style={{
-            fontSize: "9px",
-            color: "#647c90",
-            marginTop: "18px"
-          }}>
+          <div className="safety-footer">
             AERONIX CONTROL CENTER · DEMO ENVIRONMENT
-          </p>
+          </div>
         </section>
       </main>
     );
@@ -243,6 +243,7 @@ export default function App() {
           <button onClick={() => setScreen("home")}>
             ← GARAGE
           </button>
+
           <b>AERONIX</b>
           <span>VEHICLE LINK</span>
         </header>
@@ -252,7 +253,10 @@ export default function App() {
             SELECTED VEHICLE
           </div>
 
-          <img src={vehicle.image} alt={vehicle.name} />
+          <img
+            src={vehicle.image}
+            alt={vehicle.name}
+          />
 
           <h1>{vehicle.name}</h1>
           <p>{vehicle.subtitle}</p>
@@ -261,8 +265,11 @@ export default function App() {
             <button
               className="flow-primary"
               onClick={connectScooter}
+              disabled={connecting}
             >
-              BLUETOOTH VERBINDEN
+              {connecting
+                ? "BLUETOOTH SUCHT …"
+                : "BLUETOOTH VERBINDEN"}
             </button>
 
             <button
@@ -280,7 +287,7 @@ export default function App() {
           )}
 
           <p className="flow-note">
-            Die Demo funktioniert auch ohne Scooter-Verbindung.
+            Demo Mode funktioniert auch ohne Scooter-Verbindung.
           </p>
         </section>
       </main>
@@ -291,9 +298,10 @@ export default function App() {
     return (
       <main className="aeronix-flow">
         <header className="flow-header">
-          <button onClick={() => setScreen("connect")}>
+          <button onClick={cancelVirtualFlash}>
             ← ZURÜCK
           </button>
+
           <b>AERONIX</b>
           <span>DEMO ENGINE</span>
         </header>
@@ -308,7 +316,8 @@ export default function App() {
           <h1>Flash Simulation</h1>
 
           <p>
-            Virtuelle Animation. Keine Firmware wird übertragen.
+            Nur eine virtuelle Animation.
+            Es wird keine Firmware übertragen.
           </p>
 
           <div className="flash-progress-heading">
@@ -324,12 +333,15 @@ export default function App() {
             <div className={progress >= 0 ? "done" : ""}>
               01 — Demo vorbereiten
             </div>
+
             <div className={progress >= 20 ? "done" : ""}>
               02 — Virtuelle Prüfung
             </div>
+
             <div className={progress >= 50 ? "done" : ""}>
               03 — Simulation ausführen
             </div>
+
             <div className={progress >= 80 ? "done" : ""}>
               04 — Abschluss
             </div>
@@ -346,15 +358,15 @@ export default function App() {
                 className="flow-primary"
                 onClick={() => setScreen("controls")}
               >
-                WEITER ZU DEN EINSTELLUNGEN →
+                ZUM DASHBOARD →
               </button>
             </>
           ) : (
             <button
               className="flow-danger"
-              onClick={cancelDemo}
+              onClick={cancelVirtualFlash}
             >
-              DEMO ABBRECHEN
+              SIMULATION ABBRECHEN
             </button>
           )}
         </section>
@@ -367,11 +379,13 @@ export default function App() {
       <AeronixInteractiveLab
         vehicle={vehicle}
         connection={device ? "connected" : "demo"}
-        onBack={() => setScreen("connect")}
+        deviceName={device?.name || ""}
+        serialNumber={serialNumber}
+        onBack={goBackToConnect}
+        onStartFlash={startVirtualFlash}
       />
     );
   }
 
   return null;
 }
-
