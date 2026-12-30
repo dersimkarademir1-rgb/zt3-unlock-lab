@@ -1,770 +1,844 @@
-<title>x3utils — Flash Studio</title>
-<style>
-  :root{
-    color-scheme: dark;
-    --bg:#0A0D13; --bg2:#0E1219; --panel:#141A25; --panel2:#1A2230; --elev:#212C3D;
-    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.15);
-    --txt:#E8EDF4; --dim:#96A2B6; --mut:#5D6A7E;
-    --brand:#16E0C4; --brand2:#0FB9A6; --pop:#FF2E88;
-    --hold:#FFB224; --release:#FF7A2F; --ok:#38E08A; --danger:#FF4D5E;
-    --r-lg:20px; --r-md:14px; --r-sm:10px;
-    --fdisp:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
-    --fmono:"Cascadia Code","SF Mono",ui-monospace,Consolas,monospace;
-    --shadow:0 24px 70px -20px rgba(0,0,0,.75);
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; min-height:100vh; font-family:var(--fdisp); color:var(--txt);
-    background:
-      radial-gradient(900px 500px at 12% -8%, rgba(22,224,196,.10), transparent 60%),
-      radial-gradient(800px 520px at 108% 118%, rgba(255,46,136,.10), transparent 55%),
-      var(--bg);
-    display:flex; align-items:center; justify-content:center; padding:28px 18px;
-    -webkit-font-smoothing:antialiased;
-  }
 
-  .app{
-    width:100%; max-width:1060px; background:linear-gradient(180deg,var(--bg2),var(--bg));
-    border:1px solid var(--line); border-radius:var(--r-lg); overflow:hidden;
-    box-shadow:var(--shadow); position:relative;
-  }
-  .app::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+import React, { useRef, useState } from "react";
 
-  /* titlebar */
-  .titlebar{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;
-    background:linear-gradient(180deg,rgba(255,255,255,.035),transparent);
-    border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:16px}
-  .logo{width:26px;height:26px;border-radius:8px;position:relative;
-    background:conic-gradient(from 210deg,var(--brand),var(--brand2),var(--pop),var(--brand));
-    box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 20px -4px var(--brand)}
-  .logo::after{content:"⚡";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#04120f}
-  .brand small{color:var(--mut);font-weight:600}
-  .verpill{margin-left:2px;font:600 11px/1 var(--fmono);color:var(--brand);
-    border:1px solid rgba(22,224,196,.35);background:rgba(22,224,196,.08);
-    padding:5px 8px;border-radius:999px;letter-spacing:.02em}
-  .tb-spacer{flex:1}
-  .tb-hint{color:var(--mut);font-size:12px;letter-spacing:.03em}
-  .winctl{display:flex;gap:9px;margin-left:6px}
-  .winctl i{width:12px;height:12px;border-radius:50%;display:block;opacity:.9}
-  .winctl .c1{background:#febc2e}.winctl .c2{background:#2fd06b}.winctl .c3{background:#ff5f57}
+const themes = [
+  { name: "NOVEX", color: "#20baff", bg: "#101d2b", style: "modern" },
+  { name: "QUARTZ", color: "#ffc15b", bg: "#292017", style: "classic" },
+  { name: "NEON", color: "#c56aff", bg: "#160c29", style: "modern" },
+  { name: "ICE", color: "#9ceeff", bg: "#102735", style: "minimal" },
+  { name: "RACING", color: "#ff4848", bg: "#260d12", style: "sport" },
+  { name: "MATRIX", color: "#42ff9b", bg: "#071b13", style: "minimal" },
+];
 
-  /* body grid */
-  .body{display:grid;grid-template-columns:264px 1fr;min-height:560px}
-  .rail{border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:18px;
-    background:linear-gradient(180deg,rgba(255,255,255,.015),transparent)}
-  .rail.locked{opacity:.5;pointer-events:none;filter:saturate(.7)}
+const initialDesign = {
+  theme: "NOVEX",
+  color: "#20baff",
+  backgroundColor: "#101d2b",
+  background: "",
+  startupImage: "",
+  rainbow: false,
+  layout: "drive",
+  speed: true,
+  battery: true,
+  odometer: true,
+  clock: true,
+  logo: "AERONIX",
+  backgroundOpacity: 75,
+};
 
-  .r-label{font:700 11px/1 var(--fdisp);letter-spacing:.16em;color:var(--mut);text-transform:uppercase;margin:2px 2px 8px}
-
-  /* connection segmented */
-  .modes{display:flex;flex-direction:column;gap:7px}
-  .mode{display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer;
-    background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);
-    padding:10px 12px;color:var(--txt);transition:.16s;font-family:inherit}
-  .mode:hover{border-color:var(--line2);background:var(--panel2)}
-  .mode .tag{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;
-    font:800 13px/1 var(--fdisp);color:var(--dim);background:rgba(255,255,255,.05);border:1px solid var(--line)}
-  .mode .mt{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .mode .mt b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mode .mt span{font-size:11px;color:var(--dim)}
-  .mode[aria-selected="true"]{border-color:rgba(22,224,196,.55);background:rgba(22,224,196,.08);
-    box-shadow:0 0 0 1px rgba(22,224,196,.25),0 10px 30px -16px var(--brand)}
-  .mode[aria-selected="true"] .tag{color:#04120f;background:var(--brand);border-color:transparent}
-
-  .countdown{display:none;align-items:center;justify-content:space-between;gap:10px;
-    background:var(--panel);border:1px dashed var(--line2);border-radius:var(--r-md);padding:9px 12px}
-  .countdown.on{display:flex}
-  .countdown label{font-size:12px;color:var(--dim)}
-  .stepper{display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.35);border-radius:999px;padding:3px}
-  .stepper button{width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--txt);
-    font-size:15px;cursor:pointer;line-height:1}
-  .stepper button:hover{background:rgba(255,255,255,.09)}
-  .stepper output{width:30px;text-align:center;font:700 14px/1 var(--fmono);font-variant-numeric:tabular-nums}
-
-  /* actions */
-  .agroup{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-  .act{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;font-family:inherit;
-    background:transparent;border:1px solid transparent;border-radius:var(--r-md);padding:9px 11px;color:var(--txt);
-    transition:.15s;position:relative}
-  .act:hover{background:var(--panel);border-color:var(--line)}
-  .act .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut)}
-  .act.read .dot{background:var(--ok)} .act.flash .dot{background:var(--brand)} .act.recover .dot{background:var(--danger)}
-  .act b{font-size:13px;font-weight:600}
-  .act[aria-selected="true"]{background:var(--panel2);border-color:var(--line2)}
-  .act[aria-selected="true"]::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;
-    border-radius:0 3px 3px 0;background:var(--brand);box-shadow:0 0 12px var(--brand)}
-
-  /* main */
-  .main{display:flex;flex-direction:column;min-width:0}
-  .stagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
-    padding:18px 22px 6px}
-  .stagehead h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
-  .stagehead p{margin:5px 0 0;color:var(--dim);font-size:13px;max-width:52ch;line-height:1.5}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:200px}
-  .chip{font:700 10px/1 var(--fdisp);letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:999px;
-    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid}
-  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-  .chip.ok{color:var(--ok);border-color:rgba(56,224,138,.3);background:rgba(56,224,138,.08)}
-  .chip.brand{color:var(--brand);border-color:rgba(22,224,196,.3);background:rgba(22,224,196,.08)}
-  .chip.warn{color:var(--hold);border-color:rgba(255,178,36,.3);background:rgba(255,178,36,.08)}
-  .chip.danger{color:var(--danger);border-color:rgba(255,77,94,.3);background:rgba(255,77,94,.08)}
-
-  /* the hero stage */
-  .stage{margin:8px 22px 0;flex:1;position:relative;border-radius:18px;border:1px solid var(--line);
-    background:
-      radial-gradient(circle at 1px 1px, rgba(255,255,255,.05) 1px, transparent 0) 0 0/22px 22px,
-      linear-gradient(180deg,var(--panel),var(--bg2));
-    display:flex;align-items:center;justify-content:center;overflow:hidden;transition:.3s}
-  .stage::before{content:"";position:absolute;inset:0;opacity:.5;transition:.3s;pointer-events:none;
-    background:radial-gradient(600px 300px at 50% 0%, var(--accentglow,transparent), transparent 70%)}
-  .stage-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;
-    padding:28px 24px;max-width:520px;width:100%}
-  .eyebrow{font:800 12px/1 var(--fdisp);letter-spacing:.28em;text-transform:uppercase;color:var(--accent,var(--dim));
-    margin-bottom:14px;transition:.2s}
-  .st-title{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;text-wrap:balance;line-height:1.08}
-  .st-sub{margin:12px 0 0;color:var(--dim);font-size:14px;line-height:1.55;max-width:42ch;text-wrap:balance}
-  .visual{margin:24px 0 6px;min-height:150px;display:flex;align-items:center;justify-content:center;width:100%}
-
-  /* accents by state */
-  .stage[data-s="hold"],.stage[data-s="count"]{--accent:var(--hold);--accentglow:rgba(255,178,36,.14)}
-  .stage[data-s="release"]{--accent:var(--release);--accentglow:rgba(255,122,47,.16)}
-  .stage[data-s="connect"],.stage[data-s="run"]{--accent:var(--brand);--accentglow:rgba(22,224,196,.14)}
-  .stage[data-s="ok"]{--accent:var(--ok);--accentglow:rgba(56,224,138,.16)}
-  .stage[data-s="fail"]{--accent:var(--danger);--accentglow:rgba(255,77,94,.16)}
-  .stage[data-s="idle"]{--accent:var(--brand)}
-
-  /* ring */
-  .ring{position:relative;width:168px;height:168px}
-  .ring svg{transform:rotate(-90deg);width:100%;height:100%}
-  .ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-  .ring .bg{stroke:rgba(255,255,255,.07)}
-  .ring .fg{stroke:var(--accent);transition:stroke-dashoffset .7s linear;filter:drop-shadow(0 0 8px var(--accent))}
-  .ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 56px/1 var(--fmono);
-    font-variant-numeric:tabular-nums;color:var(--accent)}
-
-  /* pulsing pad (hold/release) */
-  .pad{display:flex;flex-direction:column;align-items:center;gap:16px}
-  .pad .wire{width:160px;height:76px;position:relative}
-  .pad .board{position:absolute;right:0;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:12px;
-    background:var(--elev);border:1px solid var(--line2);display:grid;place-items:center}
-  .pad .contact{width:20px;height:20px;border-radius:50%;background:var(--accent);
-    box-shadow:0 0 0 0 var(--accent);animation:ping 1.4s ease-out infinite}
-  .pad .lead{position:absolute;left:0;top:50%;height:4px;width:96px;border-radius:4px;transform:translateY(-50%);
-    background:linear-gradient(90deg,var(--mut),var(--accent))}
-  @keyframes ping{0%{box-shadow:0 0 0 0 var(--accent)}70%{box-shadow:0 0 0 16px transparent}100%{box-shadow:0 0 0 0 transparent}}
-
-  /* spinner */
-  .spin{width:64px;height:64px;border-radius:50%;border:5px solid rgba(255,255,255,.1);
-    border-top-color:var(--accent);animation:rot 1s linear infinite}
-  @keyframes rot{to{transform:rotate(360deg)}}
-
-  /* progress + stages */
-  .prog{width:100%;max-width:420px;display:flex;flex-direction:column;gap:16px}
-  .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
-  .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--brand2),var(--brand));
-    box-shadow:0 0 14px var(--brand);transition:width .5s ease}
-  .stages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
-  .stages li{display:flex;align-items:center;gap:11px;font-size:13px;color:var(--mut);transition:.2s}
-  .stages .mk{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.14);
-    display:grid;place-items:center;font:700 11px/1 var(--fmono)}
-  .stages li.active{color:var(--txt)} .stages li.active .mk{border-color:var(--brand);color:var(--brand)}
-  .stages li.done{color:var(--dim)} .stages li.done .mk{border-color:var(--ok);background:var(--ok);color:#04120f}
-  .stages li.fail .mk{border-color:var(--danger);background:var(--danger);color:#fff}
-
-  .result{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-size:52px;
-    border:2px solid var(--accent);background:radial-gradient(circle,var(--accentglow),transparent 70%);
-    color:var(--accent);animation:pop .4s ease}
-  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-  .verdict{margin-top:14px;font:600 13px/1.4 var(--fmono);color:var(--dim)}
-
-  /* stage buttons */
-  .st-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:26px}
-  .btn{font-family:inherit;font-weight:700;font-size:14px;border-radius:999px;padding:12px 22px;cursor:pointer;
-    border:1px solid transparent;transition:.16s;display:inline-flex;align-items:center;gap:8px}
-  .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-  .btn-primary{color:#04120f;background:linear-gradient(180deg,var(--brand),var(--brand2));
-    box-shadow:0 10px 30px -10px var(--brand),inset 0 1px 0 rgba(255,255,255,.4)}
-  .btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
-  .btn-hold{color:#160f00;background:linear-gradient(180deg,#ffc44d,var(--hold));box-shadow:0 10px 30px -12px var(--hold)}
-  .btn-release{color:#1a0a00;background:linear-gradient(180deg,#ff9a5c,var(--release));box-shadow:0 10px 30px -12px var(--release)}
-  .btn-ghost{background:rgba(255,255,255,.05);border-color:var(--line2);color:var(--txt)}
-  .btn-ghost:hover{background:rgba(255,255,255,.1)}
-  .btn-danger{color:#fff;background:linear-gradient(180deg,#ff6472,var(--danger));box-shadow:0 10px 30px -12px var(--danger)}
-  .btn-retry{background:transparent;border-color:var(--danger);color:var(--danger)}
-  .btn-retry:hover{background:rgba(255,77,94,.1)}
-  .btn-sm{padding:10px 16px;font-size:13px}
-
-  /* statusbar */
-  .statusbar{display:flex;align-items:center;gap:0;height:40px;margin-top:12px;padding:0 20px;
-    border-top:1px solid var(--line);background:rgba(0,0,0,.25);font-size:12px;color:var(--dim);flex-wrap:wrap}
-  .stat{display:flex;align-items:center;gap:7px;padding:0 14px;position:relative}
-  .stat:not(:last-child)::after{content:"";position:absolute;right:0;top:11px;bottom:11px;width:1px;background:var(--line)}
-  .stat:first-child{padding-left:0}
-  .stat .k{color:var(--mut)}
-  .led{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
-  .led.warn{background:var(--hold);box-shadow:0 0 8px var(--hold)}
-  .sb-right{margin-left:auto}
-  .link{background:none;border:0;color:var(--brand);font:inherit;font-size:12px;cursor:pointer;font-weight:600;
-    display:flex;align-items:center;gap:6px;padding:0}
-  .link:hover{text-decoration:underline}
-
-  /* console drawer */
-  .console{position:absolute;left:0;right:0;bottom:0;height:56%;transform:translateY(101%);transition:.32s cubic-bezier(.4,0,.2,1);
-    background:linear-gradient(180deg,#0c1017,#080b10);border-top:1px solid var(--line2);z-index:5;
-    display:flex;flex-direction:column;box-shadow:0 -30px 60px -20px rgba(0,0,0,.7)}
-  .console.open{transform:translateY(0)}
-  .console-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
-  .console-bar b{font-size:13px;font-weight:700}
-  .console-bar .link{margin-left:auto}
-  .console pre{flex:1;overflow:auto;margin:0;padding:14px 16px;font:12px/1.65 var(--fmono);color:#c4d0df}
-  .console .ln{white-space:pre-wrap}
-  .c-cmd{color:var(--brand)} .c-ok{color:var(--ok)} .c-warn{color:var(--hold)} .c-err{color:var(--danger)} .c-dim{color:var(--mut)}
-
-  /* modal */
-  .scrim{position:absolute;inset:0;background:rgba(4,7,12,.7);backdrop-filter:blur(3px);z-index:10;
-    display:none;align-items:center;justify-content:center;padding:24px}
-  .scrim.open{display:flex}
-  .dialog{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-lg);
-    padding:24px;box-shadow:var(--shadow);animation:pop .25s ease}
-  .dialog .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:22px;margin-bottom:14px}
-  .dialog.hard .ic{background:rgba(255,77,94,.12);color:var(--danger)}
-  .dialog.soft .ic{background:rgba(22,224,196,.12);color:var(--brand)}
-  .dialog h3{margin:0 0 8px;font-size:18px;font-weight:800}
-  .dialog p{margin:0 0 20px;color:var(--dim);font-size:13px;line-height:1.55}
-  .dialog .row{display:flex;gap:10px;justify-content:flex-end}
-
-  @media (max-width:760px){
-    .body{grid-template-columns:1fr}
-    .rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}
-    .rail>div{flex:1;min-width:150px}
-    .chips{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){
-    *{animation-duration:.001s!important;transition-duration:.05s!important}
-  }
-</style>
-
-<div class="app">
-  <header class="titlebar">
-    <div class="brand"><span class="logo"></span> x3utils <small>Flash Studio</small></div>
-    <span class="verpill">v0.4 · WPF</span>
-    <div class="tb-spacer"></div>
-    <span class="tb-hint">AT32F415 · X3 controller</span>
-    <div class="winctl"><i class="c1"></i><i class="c2"></i><i class="c3"></i></div>
-  </header>
-
-  <div class="body">
-    <!-- RAIL -->
-    <aside class="rail" id="rail">
-      <div>
-        <div class="r-label">Connection</div>
-        <div class="modes" id="modes">
-          <button class="mode" data-m="A" aria-selected="true"><span class="tag">A</span><span class="mt"><b>Default SWD</b><span>Blinker buttons</span></span></button>
-          <button class="mode" data-m="B"><span class="tag">B</span><span class="mt"><b>C45 · Clone</b><span>Guided hold / release</span></span></button>
-          <button class="mode" data-m="C"><span class="tag">C</span><span class="mt"><b>C45 · Genuine</b><span>Hardware nRST</span></span></button>
-        </div>
-        <div class="countdown" id="cd">
-          <label>Hold countdown</label>
-          <div class="stepper"><button id="cdDown">−</button><output id="cdVal">3</output><button id="cdUp">+</button></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="r-label">Read</div>
-        <div class="agroup" id="g-read"></div>
-        <div class="r-label">Flash</div>
-        <div class="agroup" id="g-flash"></div>
-        <div class="r-label">Recover</div>
-        <div class="agroup" id="g-recover"></div>
-      </div>
-    </aside>
-
-    <!-- MAIN -->
-    <div class="main">
-      <div class="stagehead">
-        <div>
-          <h1 id="hTitle">Check connection</h1>
-          <p id="hSub">Probe the ST-LINK and the target. Reads nothing, writes nothing.</p>
-        </div>
-        <div class="chips" id="hChips"></div>
-      </div>
-
-      <section class="stage" id="stage" data-s="idle">
-        <div class="stage-in">
-          <div class="eyebrow" id="eyebrow">Ready</div>
-          <h2 class="st-title" id="stTitle">Check connection</h2>
-          <p class="st-sub" id="stSub">Pick a connection mode and an action, then hit start.</p>
-          <div class="visual" id="visual"></div>
-          <div class="st-actions" id="stActions"></div>
-        </div>
-      </section>
-
-      <div class="statusbar">
-        <div class="stat"><span class="led" id="ledOcd"></span><span class="k">OpenOCD</span> ready</div>
-        <div class="stat"><span class="k">Mode</span> <span id="sbMode">Default SWD</span></div>
-        <div class="stat"><span class="k">Firmware</span> <span id="sbFw">x3_v3_tuned.bin</span></div>
-        <div class="stat"><span class="k">Last connect</span> <span id="sbConn">—</span></div>
-        <div class="sb-right stat"><button class="link" id="openConsole">▤ Console</button></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- console -->
-  <div class="console" id="console">
-    <div class="console-bar"><b>OpenOCD console</b><span class="tb-hint">stdout · stderr</span>
-      <button class="link" id="clearC">Clear</button><button class="link" id="closeC">Close ▾</button></div>
-    <pre id="log"><span class="ln c-dim">// waiting for first action…</span></pre>
-  </div>
-
-  <!-- confirm modal -->
-  <div class="scrim" id="scrim">
-    <div class="dialog soft" id="dialog">
-      <div class="ic" id="dIc">⚡</div>
-      <h3 id="dTitle">Confirm</h3>
-      <p id="dBody">…</p>
-      <div class="row">
-        <button class="btn btn-ghost btn-sm" id="dCancel">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="dOk">Continue</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-(function(){
-  const $=s=>document.querySelector(s);
-  const ACTIONS={
-    check:{group:'read',name:'Check connection',sub:'Probe the ST-LINK and the target. Reads nothing, writes nothing.',
-      chips:[['read-only','ok']],stages:['Connect','Probe flash'],cta:'Check connection',ctaCls:'btn-primary',
-      logs:['flash probe 0','1 flash bank found'],ok:'Target answered. You’re good to go.'},
-    dump:{group:'read',name:'Dump 128 KB',sub:'Read the whole flash to a timestamped backup you can restore later.',
-      chips:[['backup','brand'],['read-only','ok']],stages:['Connect','Probe','Read 128 KB','Verify'],cta:'Start dump',ctaCls:'btn-primary',
-      logs:['dump_image 0x08000000 0x20000','131072 bytes read','size verified'],ok:'Dumped & verified → backup/dump_2026-07-09.bin'},
-    rdp_check:{group:'read',name:'RDP check',sub:'Read the flash-access-protection state and report a plain verdict.',
-      chips:[['read-only','ok']],stages:['Connect','Read FAP','Verdict'],cta:'Check protection',ctaCls:'btn-primary',
-      logs:['read FAP byte','FAP = 0x00 (not 0xA5)','flash reads masked'],ok:'PROTECTED',verdict:'FAP active · flash is read-locked. Rescue can clear it (erases flash).'},
-    flash_backup:{group:'flash',name:'Flash + backup',sub:'Back up the chip first, then write and verify your firmware. The safe default.',
-      chips:[['backs up first','brand']],stages:['Backup','Connect','Erase','Write','Verify'],cta:'Start flash',ctaCls:'btn-primary',
-      confirm:{cls:'soft',ic:'⚡',t:'Flash with backup',b:'A full 128 KB backup runs first, then your firmware is written and verified. Keep the wires steady the whole time.'},
-      logs:['backup ok','flash erase_address 0x08000000 0x20000','wrote 131072 bytes','verified ✔'],ok:'Flashed & verified. Backup saved first.'},
-    flash_only:{group:'flash',name:'Flash only',sub:'Write and verify with no backup. Only if you already have one you trust.',
-      chips:[['no backup','warn']],stages:['Connect','Erase','Write','Verify'],cta:'Flash without backup',ctaCls:'btn-danger',
-      confirm:{cls:'hard',ic:'⚠',t:'Skip the backup?',b:'No backup will be taken. If this write goes wrong there is nothing to restore from. Only do this if you already have a good dump.'},
-      logs:['(no backup taken)','flash erase_address','wrote 131072 bytes','verified ✔'],ok:'Flashed & verified. No backup was taken.'},
-    flash_slot0:{group:'flash',name:'Flash slot 0',sub:'Write app slot 0 only and leave the identity block untouched. Won’t clone a serial.',
-      chips:[['identity-safe','ok']],stages:['Connect','Erase slot 0','Write slot 0','Verify'],cta:'Flash slot 0',ctaCls:'btn-primary',
-      confirm:{cls:'soft',ic:'🛡',t:'Flash slot 0 only',b:'Only the application slot 0 is erased and written. The bootloader and identity block stay as they are.'},
-      logs:['erase slot0 range','wrote slot0','identity block untouched','verified ✔'],ok:'Slot 0 flashed & verified. Identity intact.'},
-    rdp_rescue:{group:'recover',name:'RDP rescue',sub:'Rewrite the option bytes to clear read protection. This mass-erases the flash.',
-      chips:[['rewrites option bytes','danger'],['erases flash','danger']],stages:['Connect','Rewrite option bytes','Mass erase','Verify unlocked'],cta:'Run rescue',ctaCls:'btn-danger',
-      confirm:{cls:'hard',ic:'⚠',t:'Rescue will erase everything',b:'Clearing read protection triggers a full mass-erase — all firmware is wiped. Uses the deterministic option-byte rewrite, never the unlock command. Continue only on a chip you accept erasing.'},
-      logs:['option bytes rewrite (deterministic)','mass erase in progress','FAP = 0xA5','flash readable ✔'],ok:'Protection cleared. Flash is blank & readable.'},
-  };
-  const MODE={A:{name:'Default SWD',guided:false},B:{name:'C45 · Clone',guided:true},C:{name:'C45 · Genuine',guided:false}};
-
-  let mode='A', act='check', running=false, token=0, cont=null, cd=3;
-
-  // build rail
-  const groups={read:$('#g-read'),flash:$('#g-flash'),recover:$('#g-recover')};
-  Object.entries(ACTIONS).forEach(([id,a])=>{
-    const b=document.createElement('button');
-    b.className='act '+a.group; b.dataset.a=id; b.innerHTML='<span class="dot"></span><b>'+a.name+'</b>';
-    b.setAttribute('aria-selected', id===act);
-    b.onclick=()=>{ if(running) return; selectAction(id); };
-    groups[a.group].appendChild(b);
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
-
-  const chip=([t,c])=>`<span class="chip ${c}">${t}</span>`;
-  function selectAction(id){
-    act=id; const a=ACTIONS[id];
-    document.querySelectorAll('.act').forEach(x=>x.setAttribute('aria-selected',x.dataset.a===id));
-    $('#hTitle').textContent=a.name; $('#hSub').textContent=a.sub;
-    $('#hChips').innerHTML=a.chips.map(chip).join('');
-    setIdle();
-  }
-  function selectMode(m){
-    mode=m; document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===m));
-    $('#cd').classList.toggle('on',MODE[m].guided);
-    $('#sbMode').textContent=MODE[m].name;
-    setIdle();
-  }
-  $('#modes').onclick=e=>{const b=e.target.closest('.mode'); if(b&&!running) selectMode(b.dataset.m);};
-  $('#cdUp').onclick=()=>{cd=Math.min(10,cd+1);$('#cdVal').textContent=cd;};
-  $('#cdDown').onclick=()=>{cd=Math.max(0,cd-1);$('#cdVal').textContent=cd;};
-
-  // console
-  const logEl=$('#log');
-  function log(txt,cls){const s=document.createElement('span');s.className='ln '+(cls||'');s.textContent=txt+'\n';logEl.appendChild(s);logEl.parentElement.scrollTop=logEl.parentElement.scrollHeight;}
-  $('#openConsole').onclick=()=>$('#console').classList.add('open');
-  $('#closeC').onclick=()=>$('#console').classList.remove('open');
-  $('#clearC').onclick=()=>logEl.innerHTML='';
-
-  // stage helpers
-  const stage=$('#stage'),visual=$('#visual'),stActions=$('#stActions');
-  function setStage(s,eb,title,sub){stage.dataset.s=s;$('#eyebrow').textContent=eb;$('#stTitle').textContent=title;$('#stSub').textContent=sub;}
-  function buttons(html){stActions.innerHTML=html;}
-  function setRailLocked(v){$('#rail').classList.toggle('locked',v);}
-
-  function setIdle(){
-    running=false; token++; setRailLocked(false);
-    const a=ACTIONS[act];
-    setStage('idle','Ready',a.name,a.sub);
-    visual.innerHTML='';
-    buttons(`<button class="btn ${a.ctaCls}" id="start">${a.cta}</button>`);
-    $('#start').onclick=onStart;
-  }
-
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  const waitContinue=max=>new Promise(res=>{let d=false;const f=()=>{if(d)return;d=true;cont=null;res()};cont=f;if(max)setTimeout(f,max);});
-
-  function onStart(){
-    const a=ACTIONS[act];
-    if(a.confirm){ openModal(a.confirm,()=>run()); } else run();
-  }
-
-  async function run(){
-    const a=ACTIONS[act]; token++; const my=token; running=true; setRailLocked(true);
-    $('#console').classList.remove('open');
-    log('\n> '+a.name+'  ['+MODE[mode].name+']','c-cmd');
-    $('#sbConn').textContent='connecting…';
-
-    if(MODE[mode].guided){
-      // HOLD
-      setStage('hold','Step 1 of 3','Hold C45 → GND','Touch the wire to the C45 pad and keep it steady. Then hit continue.');
-      visual.innerHTML=pad();
-      buttons(`<button class="btn btn-hold" id="cont">I’m holding — continue</button><button class="btn btn-ghost" id="cancel">Cancel</button>`);
-      wire(); log('hold a wire between C45 and GND…','c-warn');
-      await waitContinue(6000); if(my!==token)return;
-      // COUNTDOWN
-      setStage('count','Under reset','Connecting under reset','Keep holding. Do not lift the wire yet.');
-      let n=cd; visual.innerHTML=ring(n); buttons(`<button class="btn btn-ghost" id="cancel">Cancel</button>`); wireCancel();
-      for(;n>0;n--){setRing(n,cd);log('connecting in '+n+'…','c-dim');await sleep(720);if(my!==token)return;}
-      setRing(0,cd);
-      // RELEASE
-      setStage('release','Step 3 of 3','Release now','Lift the wire off the pad — right now.');
-      visual.innerHTML=pad(); wire();
-      buttons(`<button class="btn btn-release" id="cont">Released — continue</button><button class="btn btn-ghost" id="cancel">Cancel</button>`);
-      wire(); log('>>> remove the wire from GND','c-warn');
-      await waitContinue(4000); if(my!==token)return;
-    }
-    // CONNECT
-    setStage('connect','Linking','Connecting…','Re-examining the target over SWD.');
-    visual.innerHTML='<div class="spin"></div>'; buttons(`<button class="btn btn-ghost" id="cancel">Cancel</button>`); wireCancel();
-    log('init','c-dim'); await sleep(700); if(my!==token)return;
-    log('target halted','c-ok'); await sleep(300);
-    $('#sbConn').textContent='PASS';
-
-    // OPERATION
-    setStage('run',a.name,a.name+'…','Keep the ST-LINK and SWD wires steady until it finishes.');
-    visual.innerHTML=progress(a.stages);
-    const bar=visual.querySelector('.bar i'), lis=[...visual.querySelectorAll('.stages li')];
-    for(let i=0;i<a.stages.length;i++){
-      lis[i].className='active'; lis[i].querySelector('.mk').textContent='';
-      if(a.logs[i])log(a.logs[i], a.logs[i].includes('✔')||a.logs[i].includes('ok')?'c-ok':'c-dim');
-      await sleep(720+Math.random()*260); if(my!==token)return;
-      lis[i].className='done'; lis[i].querySelector('.mk').textContent='✓';
-      bar.style.width=Math.round((i+1)/a.stages.length*100)+'%';
-    }
-    // RESULT
-    log('== '+a.name+' OK ==','c-ok');
-    setStage('ok','Done',a.ok===a.ok&&a.verdict?a.ok:(a.name+' complete'),a.verdict?'':a.ok);
-    if(a.verdict){$('#stSub').textContent=a.ok+' — '+a.verdict;$('#stTitle').textContent=a.name+' complete';}
-    visual.innerHTML='<div class="result">✓</div>'+(a.verdict?`<div class="verdict">${a.ok}</div>`:'');
-    buttons(`<button class="btn btn-primary" id="done">Done</button><button class="btn btn-ghost btn-sm" id="showc">▤ Console</button>`);
-    $('#done').onclick=setIdle; $('#showc').onclick=()=>$('#console').classList.add('open');
-    running=false; setRailLocked(false);
-  }
-
-  // visuals
-  const pad=()=>`<div class="pad"><div class="wire"><div class="lead"></div><div class="board"><div class="contact"></div></div></div></div>`;
-  const ring=n=>`<div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><b>${n}</b></div>`;
-  function setRing(n,total){const c=stage.querySelector('.fg'),b=stage.querySelector('.ring b');if(!c)return;const L=326.7;const frac=total?n/total:0;c.style.strokeDashoffset=(L*(1-frac)).toFixed(1);b.textContent=n;}
-  const progress=st=>`<div class="prog"><div class="bar"><i></i></div><ul class="stages">${st.map(s=>`<li class="todo"><span class="mk"></span>${s}</li>`).join('')}</ul></div>`;
-
-  function wire(){const c=$('#cont'),x=$('#cancel');if(c)c.onclick=()=>cont&&cont();if(x)x.onclick=cancel;}
-  function wireCancel(){const x=$('#cancel');if(x)x.onclick=cancel;}
-  function cancel(){token++;log('-- cancelled --','c-warn');$('#sbConn').textContent='—';setIdle();}
-
-  // modal
-  let modalOk=null;
-  function openModal(c,onok){const d=$('#dialog');d.className='dialog '+c.cls;$('#dIc').textContent=c.ic;$('#dTitle').textContent=c.t;$('#dBody').textContent=c.b;
-    $('#dOk').className='btn btn-sm '+(c.cls==='hard'?'btn-danger':'btn-primary');$('#dOk').textContent=c.cls==='hard'?'I understand — continue':'Continue';
-    modalOk=onok;$('#scrim').classList.add('open');}
-  $('#dCancel').onclick=()=>$('#scrim').classList.remove('open');
-  $('#dOk').onclick=()=>{$('#scrim').classList.remove('open');modalOk&&modalOk();};
-
-  // init
-  selectAction('check'); selectMode('A');
-})();
-</script>
-import React, { useEffect, useState } from "react";
-import AeronixSplash from "./AeronixSplash.jsx";
-import AeronixInteractiveLab from "./AeronixInteractiveLab.jsx";
-
-import {
-  getBluetoothSupport,
-  getBluetoothErrorMessage,
-  connectToZt3Candidate
-} from "./bluetooth/zt3Connection.js";
-
-import "./aeronix-flow.css";
+}
 
 export default function App() {
-  const [accepted, setAccepted] = useState(false);
-  const [countdown, setCountdown] = useState(3);
-  const [entered, setEntered] = useState(false);
+  const [design, setDesign] = useState(initialDesign);
+  const [section, setSection] = useState("designer");
+  const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  const [screen, setScreen] = useState("home");
-  const [vehicle, setVehicle] = useState(null);
+  const bgInput = useRef(null);
+  const logoInput = useRef(null);
+  const importInput = useRef(null);
 
-  const [device, setDevice] = useState(null);
-  const [serialNumber, setSerialNumber] = useState("");
-  const [message, setMessage] = useState("");
-  const [connecting, setConnecting] = useState(false);
-  const [mode, setMode] = useState("demo");
-
-  useEffect(() => {
-    if (!accepted || entered || countdown <= 0) return;
-
-    const timer = setTimeout(() => {
-      setCountdown(v => Math.max(0, v - 1));
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [accepted, entered, countdown]);
-
-  function selectVehicle(selected) {
-    setVehicle(selected);
-    setDevice(null);
-    setSerialNumber("");
-    setMessage("");
-    setMode("demo");
-    setScreen("connect");
+  function change(key, value) {
+    setDesign(old => ({ ...old, [key]: value }));
+    setSaved(false);
   }
 
-  async function connectScooter() {
-    const support = getBluetoothSupport();
+  async function uploadImage(event, key) {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    if (!support.supported) {
-      setMessage(support.message);
+    if (!file.type.startsWith("image/")) {
+      setNotice("Bitte eine Bilddatei auswählen.");
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      setNotice("Das Bild ist zu groß. Maximum: 12 MB.");
       return;
     }
 
     try {
-      setConnecting(true);
-      setMessage("SEARCHING FOR BLUETOOTH DEVICE...");
-
-      const result = await connectToZt3Candidate();
-
-      const selectedDevice = result.device;
-
-      selectedDevice.addEventListener(
-        "gattserverdisconnected",
-        () => {
-          setDevice(null);
-          setSerialNumber("");
-          setMode("demo");
-          setMessage("CONNECTION LOST");
-          setScreen("connect");
-        }
-      );
-
-      setDevice(selectedDevice);
-      setSerialNumber(result.serialNumber);
-      setMode("connected");
-
-      setMessage(
-        `CONNECTED: ${selectedDevice.name || "BLUETOOTH DEVICE"}`
-      );
-
-      setScreen("controls");
-
-    } catch (error) {
-      setMessage(getBluetoothErrorMessage(error));
-    } finally {
-      setConnecting(false);
+      const data = await readFile(file);
+      change(key, data);
+      setNotice("Bild erfolgreich hinzugefügt.");
+    } catch {
+      setNotice("Das Bild konnte nicht geladen werden.");
     }
+
+    event.target.value = "";
   }
 
-  function startDemo() {
-    setMode("demo");
-    setDevice(null);
-    setSerialNumber("");
-    setMessage("");
-    setScreen("controls");
-  }
+  function exportDesign() {
+    const file = {
+      format: "AERONIX_DISPLAY_DESIGN",
+      version: 1,
+      vehicle: "Ninebot G3 Max",
+      design
+    };
 
-  function backToConnect() {
-    setScreen("connect");
-  }
-
-  if (!entered) {
-    return (
-      <main className="aeronix-flow safety-screen">
-        <section className="connect-card safety-card">
-
-          <div className="flow-eyebrow">
-            AERONIX / SAFETY NOTICE
-          </div>
-
-          <h1>Before you enter.</h1>
-
-          <p>
-            Willkommen bei AERONIX. Alle Lab-Regler,
-            Messwerte und Flash-Abläufe sind in dieser
-            Version ausschließlich Simulationen.
-          </p>
-
-          <div className="safety-notice">
-            <strong>USE AT YOUR OWN RISK</strong>
-
-            <p>
-              Es werden keine Firmware-Dateien übertragen
-              und keine Einstellungen am Scooter verändert.
-              Die angezeigten Versionen und Werte dienen
-              nur der visuellen Demonstration.
-            </p>
-          </div>
-
-          <label className="safety-checkbox">
-            <input
-              type="checkbox"
-              checked={accepted}
-              onChange={e => {
-                setAccepted(e.target.checked);
-                setCountdown(3);
-              }}
-            />
-
-            <span>
-              Ich habe den Hinweis gelesen und verstanden.
-            </span>
-          </label>
-
-          <button
-            className="flow-primary"
-            disabled={!accepted || countdown > 0}
-            onClick={() => setEntered(true)}
-          >
-            {!accepted
-              ? "BITTE BESTÄTIGEN"
-              : countdown > 0
-                ? `BITTE WARTEN · ${countdown}`
-                : "ENTER AERONIX →"}
-          </button>
-
-          <div className="safety-footer">
-            AERONIX CONTROL CENTER · DEMO ENVIRONMENT
-          </div>
-
-        </section>
-      </main>
+    const blob = new Blob(
+      [JSON.stringify(file, null, 2)],
+      { type: "application/json" }
     );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "AERONIX-G3-Display.aeronix.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    setSaved(true);
+    setNotice("Dein Display-Design wurde exportiert.");
   }
 
-  if (screen === "home") {
-    return (
-      <AeronixSplash onEnter={selectVehicle} />
-    );
+  async function importDesign(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const data = JSON.parse(await file.text());
+
+      if (
+        data.format !== "AERONIX_DISPLAY_DESIGN" ||
+        !data.design
+      ) {
+        throw new Error("Invalid design");
+      }
+
+      setDesign({ ...initialDesign, ...data.design });
+      setSaved(true);
+      setNotice("Display-Design importiert.");
+    } catch {
+      setNotice("Diese Datei ist kein gültiges AERONIX-Design.");
+    }
+
+    event.target.value = "";
   }
 
-  if (screen === "connect") {
-    return (
-      <main className="aeronix-flow connect-screen">
+  function reset() {
+    setDesign(initialDesign);
+    setSaved(false);
+    setNotice("Design zurückgesetzt.");
+  }
 
-        <header className="flow-header">
-          <button onClick={() => setScreen("home")}>
-            ← GARAGE
-          </button>
+  const accent = design.rainbow
+    ? "rainbow"
+    : design.color;
 
-          <b>AERONIX</b>
-          <span>VEHICLE LINK</span>
-        </header>
+  return (
+    <main className="studio">
+      <style>{`
+        * { box-sizing: border-box; }
 
-        <section className="connect-hero">
+        body {
+          margin: 0;
+          background: #070b13;
+          color: #eef5ff;
+          font-family: Inter, system-ui, sans-serif;
+        }
 
-          <div className="connect-glow connect-glow-one" />
-          <div className="connect-glow connect-glow-two" />
+        button, input { font: inherit; }
 
-          <div className="connect-heading">
-            <span className="flow-eyebrow">
-              SELECTED VEHICLE / 01
-            </span>
+        button { cursor: pointer; }
 
-            <h1>Connect your scooter.</h1>
+        .studio {
+          min-height: 100vh;
+          padding: 22px;
+          background:
+            radial-gradient(ellipse at 50% 0%, #173451 0%, transparent 48%),
+            #070b13;
+        }
 
-            <p>
-              Choose your connection mode to enter
-              the AERONIX control center.
-            </p>
+        .studio-header {
+          max-width: 1200px;
+          margin: auto;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 15px;
+          padding: 14px 0 25px;
+          border-bottom: 1px solid #253548;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          font-weight: 900;
+          letter-spacing: 3px;
+        }
+
+        .brand-icon {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          display: grid;
+          place-items: center;
+          background: linear-gradient(135deg,#29baff,#15518c);
+          font-size: 22px;
+        }
+
+        .brand small {
+          display: block;
+          color: #7793ac;
+          font-size: 9px;
+          letter-spacing: 2px;
+          margin-top: 3px;
+        }
+
+        .g3-tag {
+          padding: 9px 14px;
+          border: 1px solid #2b6485;
+          border-radius: 30px;
+          color: #8edcff;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1px;
+        }
+
+        .heading {
+          max-width: 1200px;
+          margin: 35px auto 24px;
+        }
+
+        .heading span {
+          color: #6bbfff;
+          font-size: 10px;
+          letter-spacing: 3px;
+          font-weight: 800;
+        }
+
+        .heading h1 {
+          font-size: clamp(30px,5vw,47px);
+          margin: 10px 0;
+          letter-spacing: -2px;
+        }
+
+        .heading p {
+          color: #8297ad;
+          font-size: 13px;
+          line-height: 1.7;
+        }
+
+        .workspace {
+          max-width: 1200px;
+          margin: auto;
+          display: grid;
+          grid-template-columns: minmax(0,1.05fr) minmax(300px,.95fr);
+          gap: 20px;
+          align-items: start;
+        }
+
+        .panel {
+          min-width: 0;
+          border: 1px solid #263b50;
+          border-radius: 18px;
+          padding: 20px;
+          background: linear-gradient(145deg,#121e2c,#0b111c);
+          box-shadow: 0 20px 60px #0005;
+        }
+
+        .panel-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 18px;
+        }
+
+        .panel-heading h2 {
+          font-size: 17px;
+          margin: 0;
+        }
+
+        .panel-heading small {
+          color: #7792aa;
+          font-size: 9px;
+          letter-spacing: 1px;
+        }
+
+        .preview-wrap {
+          display: flex;
+          justify-content: center;
+          padding: 8px 0 18px;
+        }
+
+        .device {
+          width: min(100%, 300px);
+          padding: 15px 13px 22px;
+          border: 2px solid #526171;
+          border-radius: 39px;
+          background: linear-gradient(145deg,#394451,#111720 45%,#202a35);
+          box-shadow: 0 25px 60px #0009, inset 0 1px 2px #ffffff30;
+        }
+
+        .screen {
+          position: relative;
+          aspect-ratio: 3 / 4;
+          overflow: hidden;
+          border: 5px solid #050609;
+          border-radius: 13px;
+          background-color: ${design.backgroundColor};
+          background-image: ${
+            design.background
+              ? `linear-gradient(#0005,#0005), url("${design.background}")`
+              : "radial-gradient(circle at 50% 40%,#29455d,#101824 70%)"
+          };
+          background-size: cover;
+          background-position: center;
+          color: white;
+          transition: .2s;
+        }
+
+        .screen.rainbow {
+          border-color: #111;
+          box-shadow: inset 0 0 30px #ffffff22;
+        }
+
+        .screen-top {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          justify-content: space-between;
+          padding: 13px 12px;
+          font-size: 11px;
+          font-weight: 700;
+          text-shadow: 0 2px 5px #000;
+        }
+
+        .screen-center {
+          position: absolute;
+          inset: 20% 0 auto;
+          text-align: center;
+        }
+
+        .speed {
+          font-size: clamp(65px,15vw,91px);
+          font-weight: 900;
+          letter-spacing: -7px;
+          line-height: 1;
+          color: ${accent};
+          text-shadow: 0 0 22px ${design.color}55;
+        }
+
+        .speed-unit {
+          font-size: 14px;
+          font-weight: 800;
+          margin-top: 4px;
+          color: white;
+        }
+
+        .screen-stats {
+          position: absolute;
+          bottom: 12%;
+          left: 8%;
+          right: 8%;
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          padding-top: 10px;
+          border-top: 2px solid ${design.color};
+          font-size: 10px;
+          font-weight: 700;
+          text-shadow: 0 1px 4px #000;
+        }
+
+        .screen-stats b {
+          display: block;
+          font-size: 22px;
+          margin-top: 5px;
+        }
+
+        .screen-logo {
+          position: absolute;
+          bottom: 3%;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-size: 10px;
+          font-weight: 900;
+          letter-spacing: 2px;
+          text-shadow: 0 2px 5px #000;
+        }
+
+        .startup-preview {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: ${design.backgroundColor}dd;
+          background-image: ${
+            design.background
+              ? `linear-gradient(#0007,#0007),url("${design.background}")`
+              : "none"
+          };
+          background-size: cover;
+          background-position: center;
+        }
+
+        .startup-preview img {
+          width: 48%;
+          aspect-ratio: 1;
+          object-fit: cover;
+          border-radius: 10px;
+          border: 2px solid ${design.color};
+          box-shadow: 0 0 24px ${design.color}66;
+        }
+
+        .startup-fallback {
+          width: 48%;
+          aspect-ratio: 1;
+          display: grid;
+          place-items: center;
+          border: 2px solid ${design.color};
+          border-radius: 10px;
+          font-size: 32px;
+          font-weight: 900;
+          color: ${design.color};
+        }
+
+        .screen-park {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          text-align: center;
+        }
+
+        .park-circle {
+          width: 115px;
+          height: 115px;
+          border: 3px solid ${design.color};
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          color: ${design.color};
+          font-size: 25px;
+          font-weight: 900;
+          box-shadow: 0 0 28px ${design.color}44;
+        }
+
+        .screen-park small {
+          display: block;
+          margin-top: 14px;
+          font-size: 12px;
+          letter-spacing: 3px;
+        }
+
+        .device-button {
+          width: 42px;
+          height: 42px;
+          border: 2px solid #56616d;
+          border-radius: 50%;
+          background: radial-gradient(#4b5662,#111820);
+          margin: 13px auto 0;
+          box-shadow: 0 4px 10px #0008;
+        }
+
+        .layout-tabs {
+          display: grid;
+          grid-template-columns: repeat(3,1fr);
+          gap: 7px;
+          margin-top: 15px;
+        }
+
+        .layout-tabs button, .tab-button {
+          border: 1px solid #30475d;
+          background: #101c29;
+          color: #9cb2c5;
+          border-radius: 9px;
+          padding: 11px 5px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .layout-tabs button.active, .tab-button.active {
+          background: #1b4664;
+          color: white;
+          border-color: #68caff;
+        }
+
+        .design-section {
+          margin-top: 24px;
+        }
+
+        .design-section h3 {
+          font-size: 13px;
+          margin: 0 0 12px;
+        }
+
+        .theme-grid {
+          display: grid;
+          grid-template-columns: repeat(3,1fr);
+          gap: 9px;
+        }
+
+        .theme {
+          border: 1px solid #304357;
+          background: #101a26;
+          border-radius: 10px;
+          padding: 8px;
+          text-align: left;
+          color: #e8f4ff;
+        }
+
+        .theme.active {
+          border: 2px solid #72caff;
+          padding: 7px;
+        }
+
+        .theme-color {
+          display: block;
+          height: 36px;
+          border-radius: 6px;
+          margin-bottom: 7px;
+        }
+
+        .theme b {
+          font-size: 10px;
+        }
+
+        .upload-card {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 13px;
+          border: 1px dashed #41627e;
+          border-radius: 11px;
+          background: #101c29;
+          color: #dceeff;
+          text-align: left;
+          margin-top: 9px;
+        }
+
+        .upload-icon {
+          width: 38px;
+          height: 38px;
+          flex: none;
+          display: grid;
+          place-items: center;
+          border-radius: 10px;
+          background: #193b55;
+          font-size: 19px;
+        }
+
+        .upload-card b {
+          display: block;
+          font-size: 11px;
+        }
+
+        .upload-card small {
+          display: block;
+          margin-top: 4px;
+          color: #8099ad;
+          font-size: 9px;
+        }
+
+        .color-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-top: 12px;
+        }
+
+        .color-row input[type=color] {
+          width: 48px;
+          height: 42px;
+          padding: 3px;
+          border: 1px solid #425a70;
+          border-radius: 8px;
+          background: #101c29;
+        }
+
+        .rainbow-btn {
+          flex: 1;
+          min-width: 130px;
+          padding: 12px;
+          border-radius: 9px;
+          border: 1px solid #455b70;
+          background: linear-gradient(100deg,#ff4545,#ffc13b,#46e879,#39baff,#b76aff);
+          color: #08111a;
+          font-weight: 900;
+          font-size: 10px;
+        }
+
+        .rainbow-btn.active {
+          outline: 2px solid white;
+          outline-offset: 3px;
+        }
+
+        .toggle-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 0;
+          border-bottom: 1px solid #26394b;
+          font-size: 11px;
+          color: #c6d5e2;
+        }
+
+        .toggle-row input {
+          width: 18px;
+          height: 18px;
+          accent-color: #62c6ff;
+        }
+
+        .text-input {
+          width: 100%;
+          padding: 12px;
+          background: #0c1621;
+          border: 1px solid #30475d;
+          border-radius: 9px;
+          color: white;
+          margin-top: 8px;
+        }
+
+        .action-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 9px;
+          margin-top: 20px;
+        }
+
+        .action {
+          padding: 13px 8px;
+          border-radius: 9px;
+          border: 1px solid #3c617c;
+          background: #173a53;
+          color: white;
+          font-size: 10px;
+          font-weight: 800;
+        }
+
+        .action.secondary {
+          background: #121e2b;
+          border-color: #34475b;
+        }
+
+        .notice {
+          max-width: 1200px;
+          margin: 15px auto 0;
+          color: #9ed9ff;
+          font-size: 11px;
+          min-height: 20px;
+        }
+
+        .footer-note {
+          max-width: 1200px;
+          margin: 22px auto 0;
+          color: #71879a;
+          font-size: 10px;
+          line-height: 1.7;
+        }
+
+        @keyframes rainbow {
+          0% { filter: hue-rotate(0deg); }
+          100% { filter: hue-rotate(360deg); }
+        }
+
+        .rainbow-text {
+          animation: rainbow 4s linear infinite;
+        }
+
+        @media(max-width:760px) {
+          .studio { padding: 14px; }
+          .workspace { grid-template-columns: 1fr; }
+          .device { width: min(100%,270px); }
+          .panel { padding: 15px; }
+          .heading { margin-top: 25px; }
+        }
+      `}</style>
+
+      <header className="studio-header">
+        <div className="brand">
+          <div className="brand-icon">A</div>
+          <div>
+            AERONIX
+            <small>DISPLAY STUDIO</small>
+          </div>
+        </div>
+        <div className="g3-tag">G3 MAX ONLY</div>
+      </header>
+
+      <section className="heading">
+        <span>PERSONAL DISPLAY CREATOR / 01</span>
+        <h1>Build your own display.</h1>
+        <p>Gestalte dein G3 Display. Eigene Bilder, eigene Farben und dein eigener Stil.</p>
+      </section>
+
+      <div className="workspace">
+
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Display Preview</h2>
+            <small>LIVE PREVIEW</small>
           </div>
 
-          <div className="connect-scooter">
-            <div className="connect-scan-ring" />
+          <div className="preview-wrap">
+            <div className="device">
+              <div className={`screen ${design.rainbow ? "rainbow" : ""}`}>
+                {design.layout === "drive" && <>
+                  <div className="screen-top">
+                    <span>{design.clock ? "17:03" : ""}</span>
+                    <span>◈ E D S ◈</span>
+                  </div>
 
-            <img
-              src={vehicle?.image}
-              alt={vehicle?.name}
-            />
-          </div>
+                  {design.speed && <div className="screen-center">
+                    <div className={design.rainbow ? "speed rainbow-text" : "speed"}>25</div>
+                    <div className="speed-unit">km/h</div>
+                  </div>}
 
-          <div className="connect-model">
-            <span>SEGWAY / AERONIX</span>
-            <h2>{vehicle?.name}</h2>
-            <p>{vehicle?.subtitle}</p>
-          </div>
+                  <div className="screen-stats">
+                    {design.battery && <div>▣ AKKU <b>87%</b></div>}
+                    {design.odometer && <div>ODO <b>484 km</b></div>}
+                  </div>
 
-          <div className="connect-actions">
+                  <div className="screen-logo">{design.logo}</div>
+                </>}
 
-            <button
-              className="flow-primary"
-              onClick={connectScooter}
-              disabled={connecting}
-            >
-              {connecting
-                ? "SEARCHING FOR DEVICE ..."
-                : "CONNECT VIA BLUETOOTH"}
-            </button>
+                {design.layout === "park" && <div className="screen-park">
+                  <div>
+                    <div className="park-circle">P</div>
+                    <small>PARK MODE</small>
+                    <div className="screen-logo">{design.logo}</div>
+                  </div>
+                </div>}
 
-            <button
-              className="flow-secondary"
-              onClick={startDemo}
-            >
-              <span>◈</span> ENTER DEMO MODE
-            </button>
-
-          </div>
-
-          {message && (
-            <div className="flow-message">
-              {message}
+                {design.layout === "startup" && <div className="startup-preview">
+                  {design.startupImage
+                    ? <img src={design.startupImage} alt="Eigenes Startbild"/>
+                    : <div className="startup-fallback">A</div>}
+                </div>}
+              </div>
+              <div className="device-button"/>
             </div>
-          )}
-
-          <div className="connect-footer">
-            <span>BLUETOOTH LINK</span>
-            <span>OR</span>
-            <span>LOCAL DEMO</span>
           </div>
 
+          <div className="layout-tabs">
+            <button className={design.layout === "drive" ? "active" : ""} onClick={() => change("layout","drive")}>FAHREN</button>
+            <button className={design.layout === "park" ? "active" : ""} onClick={() => change("layout","park")}>PARKEN</button>
+            <button className={design.layout === "startup" ? "active" : ""} onClick={() => change("layout","startup")}>STARTLOGO</button>
+          </div>
+
+          <div className="design-section">
+            <h3>Display Themes</h3>
+            <div className="theme-grid">
+              {themes.map(t => <button
+                key={t.name}
+                className={`theme ${design.theme === t.name ? "active" : ""}`}
+                onClick={() => setDesign(old => ({
+                  ...old,
+                  theme: t.name,
+                  color: t.color,
+                  backgroundColor: t.bg,
+                  rainbow: false
+                }))}
+              >
+                <span className="theme-color" style={{
+                  background: `linear-gradient(135deg,${t.color},${t.bg})`
+                }}/>
+                <b>{t.name}</b>
+              </button>)}
+            </div>
+          </div>
         </section>
-      </main>
-    );
-  }
 
-  if (screen === "controls") {
-    return (
-      <AeronixInteractiveLab
-        vehicle={vehicle}
-        connection={mode}
-        deviceName={device?.name || ""}
-        serialNumber={serialNumber}
-        onBack={backToConnect}
-      />
-    );
-  }
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Design Settings</h2>
+            <small>CUSTOMIZE</small>
+          </div>
 
-  return null;
+          <div className="design-section">
+            <h3>Eigener Hintergrund</h3>
+            <button className="upload-card" onClick={() => bgInput.current?.click()}>
+              <span className="upload-icon">▧</span>
+              <span>
+                <b>Foto aus Galerie auswählen</b>
+                <small>JPG, PNG, WEBP · Max. 12 MB</small>
+              </span>
+            </button>
+            <input ref={bgInput} hidden type="file" accept="image/*" onChange={e => uploadImage(e,"background")}/>
+            {design.background && <button className="action secondary" style={{marginTop:8}} onClick={() => change("background","")}>Hintergrund entfernen</button>}
+          </div>
+
+          <div className="design-section">
+            <h3>Eigenes Startbild</h3>
+            <button className="upload-card" onClick={() => logoInput.current?.click()}>
+              <span className="upload-icon">▣</span>
+              <span>
+                <b>Quadratisches Startfoto hochladen</b>
+                <small>Wird mittig auf dem Startbildschirm angezeigt</small>
+              </span>
+            </button>
+            <input ref={logoInput} hidden type="file" accept="image/*" onChange={e => uploadImage(e,"startupImage")}/>
+            {design.startupImage && <button className="action secondary" style={{marginTop:8}} onClick={() => change("startupImage","")}>Startfoto entfernen</button>}
+          </div>
+
+          <div className="design-section">
+            <h3>Display-Farben</h3>
+            <div className="color-row">
+              <input type="color" value={design.color} onChange={e => change("color",e.target.value)}/>
+              <span style={{fontSize:11,color:"#9db5c8"}}>{design.color}</span>
+              <button className={`rainbow-btn ${design.rainbow ? "active" : ""}`} onClick={() => change("rainbow",!design.rainbow)}>🌈 RAINBOW MODE</button>
+            </div>
+          </div>
+
+          <div className="design-section">
+            <h3>Hintergrundfarbe</h3>
+            <div className="color-row">
+              <input type="color" value={design.backgroundColor} onChange={e => change("backgroundColor",e.target.value)}/>
+              <span style={{fontSize:11,color:"#9db5c8"}}>{design.backgroundColor}</span>
+            </div>
+          </div>
+
+          <div className="design-section">
+            <h3>Display-Elemente</h3>
+            {[
+              ["speed","Geschwindigkeit"],
+              ["battery","Akkuanzeige"],
+              ["odometer","Kilometerstand"],
+              ["clock","Uhrzeit"]
+            ].map(([key,label]) => <label className="toggle-row" key={key}>
+              {label}
+              <input type="checkbox" checked={design[key]} onChange={e => change(key,e.target.checked)}/>
+            </label>)}
+          </div>
+
+          <div className="design-section">
+            <h3>Eigenes Logo / Schrift</h3>
+            <input className="text-input" maxLength={16} value={design.logo} onChange={e => change("logo",e.target.value)} placeholder="Dein Name oder Logo-Text"/>
+          </div>
+
+          <div className="action-grid">
+            <button className="action" onClick={exportDesign}>↓ EXPORT DESIGN</button>
+            <button className="action secondary" onClick={() => importInput.current?.click()}>↑ IMPORT DESIGN</button>
+            <input ref={importInput} hidden type="file" accept=".json,.aeronix.json,application/json" onChange={importDesign}/>
+            <button className="action secondary" onClick={reset}>RESET</button>
+            <button className="action" onClick={exportDesign}>SAVE DESIGN</button>
+          </div>
+        </section>
+      </div>
+
+      <div className="notice" role="status">{notice}</div>
+
+      <p className="footer-note">
+        AERONIX DISPLAY STUDIO · G3 MAX EDITION.
+        Die Vorschau und exportierten JSON-Dateien sind Design-Konfigurationen.
+        Sie sind noch keine verifizierten BLE-Displaydateien und verändern
+        weder Scooter-Firmware noch das originale Display.
+      </p>
+    </main>
+  );
 }
+ 
