@@ -1,644 +1,318 @@
 
 import React, { useRef, useState } from "react";
 
-const themes = [
-  { name: "NOVEX", color: "#20baff", bg: "#101d2b", style: "modern" },
-  { name: "QUARTZ", color: "#ffc15b", bg: "#292017", style: "classic" },
-  { name: "NEON", color: "#c56aff", bg: "#160c29", style: "modern" },
-  { name: "ICE", color: "#9ceeff", bg: "#102735", style: "minimal" },
-  { name: "RACING", color: "#ff4848", bg: "#260d12", style: "sport" },
-  { name: "MATRIX", color: "#42ff9b", bg: "#071b13", style: "minimal" },
-];
-
-const initialDesign = {
-  theme: "NOVEX",
-  color: "#20baff",
-  backgroundColor: "#101d2b",
+const factory = {
+  color: "#eafaff",
+  backgroundColor: "#071522",
   background: "",
   startupImage: "",
   rainbow: false,
+  logo: "NINEBOT",
   layout: "drive",
-  speed: true,
-  battery: true,
-  odometer: true,
-  clock: true,
-  logo: "AERONIX",
-  backgroundOpacity: 75,
+  backgroundSize: "cover",
+  showBattery: true,
+  showRange: true,
 };
 
-function readFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+const themes = [
+  ["FACTORY", "#eafaff", "#071522"],
+  ["ICE BLUE", "#26caff", "#071522"],
+  ["RED", "#ff4545", "#190b12"],
+  ["PURPLE", "#b66aff", "#160d25"],
+  ["GREEN", "#42f59b", "#071b13"],
+  ["GOLD", "#ffc45b", "#21170b"],
+  ["WHITE", "#ffffff", "#101010"],
+];
 
 export default function App() {
-  const [design, setDesign] = useState(initialDesign);
-  const [section, setSection] = useState("designer");
-  const [saved, setSaved] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [d, setD] = useState(factory);
+  const [page, setPage] = useState("studio");
+  const [gallery, setGallery] = useState([]);
+  const [message, setMessage] = useState("");
 
   const bgInput = useRef(null);
-  const logoInput = useRef(null);
-  const importInput = useRef(null);
+  const startInput = useRef(null);
+  const fileInput = useRef(null);
 
-  function change(key, value) {
-    setDesign(old => ({ ...old, [key]: value }));
-    setSaved(false);
-  }
+  const update = (key, value) =>
+    setD(old => ({ ...old, [key]: value }));
 
-  async function uploadImage(event, key) {
-    const file = event.target.files?.[0];
+  async function upload(e, key) {
+    const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setNotice("Bitte eine Bilddatei auswählen.");
+      setMessage("Bitte ein Bild auswählen.");
       return;
     }
 
     if (file.size > 12 * 1024 * 1024) {
-      setNotice("Das Bild ist zu groß. Maximum: 12 MB.");
+      setMessage("Maximal 12 MB.");
       return;
     }
 
-    try {
-      const data = await readFile(file);
-      change(key, data);
-      setNotice("Bild erfolgreich hinzugefügt.");
-    } catch {
-      setNotice("Das Bild konnte nicht geladen werden.");
-    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      update(key, reader.result);
+      setMessage("Bild hinzugefügt.");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
 
-    event.target.value = "";
+  function save() {
+    setGallery(old => [
+      {
+        id: Date.now(),
+        name: d.logo || "Mein G3 Design",
+        design: { ...d },
+      },
+      ...old,
+    ]);
+    setMessage("Design gespeichert.");
   }
 
   function exportDesign() {
-    const file = {
-      format: "AERONIX_DISPLAY_DESIGN",
+    const data = {
+      format: "AERONIX_G3_DISPLAY",
       version: 1,
-      vehicle: "Ninebot G3 Max",
-      design
+      design: d,
     };
 
     const blob = new Blob(
-      [JSON.stringify(file, null, 2)],
+      [JSON.stringify(data, null, 2)],
       { type: "application/json" }
     );
 
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "AERONIX-G3-Display.aeronix.json";
+    a.download = "AERONIX-G3-Display.json";
     a.click();
     URL.revokeObjectURL(url);
-    setSaved(true);
-    setNotice("Dein Display-Design wurde exportiert.");
   }
 
-  async function importDesign(event) {
-    const file = event.target.files?.[0];
+  function importDesign(e) {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    try {
-      const data = JSON.parse(await file.text());
+    const reader = new FileReader();
 
-      if (
-        data.format !== "AERONIX_DISPLAY_DESIGN" ||
-        !data.design
-      ) {
-        throw new Error("Invalid design");
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (data.format !== "AERONIX_G3_DISPLAY" || !data.design) {
+          throw new Error("Invalid");
+        }
+        setD({ ...factory, ...data.design });
+        setMessage("Design importiert.");
+      } catch {
+        setMessage("Ungültige Design-Datei.");
       }
+    };
 
-      setDesign({ ...initialDesign, ...data.design });
-      setSaved(true);
-      setNotice("Display-Design importiert.");
-    } catch {
-      setNotice("Diese Datei ist kein gültiges AERONIX-Design.");
-    }
-
-    event.target.value = "";
+    reader.readAsText(file);
+    e.target.value = "";
   }
 
-  function reset() {
-    setDesign(initialDesign);
-    setSaved(false);
-    setNotice("Design zurückgesetzt.");
+  function theme(t) {
+    setD(old => ({
+      ...old,
+      logo: old.logo,
+      color: t[1],
+      backgroundColor: t[2],
+      rainbow: false,
+    }));
   }
-
-  const accent = design.rainbow
-    ? "rainbow"
-    : design.color;
 
   return (
-    <main className="studio">
+    <main className="app">
       <style>{`
         * { box-sizing: border-box; }
 
         body {
           margin: 0;
-          background: #070b13;
-          color: #eef5ff;
-          font-family: Inter, system-ui, sans-serif;
+          background: #050a12;
+          color: #edf5ff;
+          font-family: Inter, Arial, sans-serif;
         }
 
-        button, input { font: inherit; }
+        button, input, select { font: inherit; }
 
-        button { cursor: pointer; }
-
-        .studio {
+        .app {
           min-height: 100vh;
-          padding: 22px;
+          padding: 18px;
           background:
-            radial-gradient(ellipse at 50% 0%, #173451 0%, transparent 48%),
-            #070b13;
+            radial-gradient(ellipse at 50% 0%, #163b5b, transparent 55%),
+            #050a12;
         }
 
-        .studio-header {
-          max-width: 1200px;
+        .header {
+          max-width: 1100px;
           margin: auto;
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 15px;
-          padding: 14px 0 25px;
-          border-bottom: 1px solid #253548;
+          padding: 12px 0 22px;
+          border-bottom: 1px solid #26394d;
         }
 
         .brand {
-          display: flex;
-          align-items: center;
-          gap: 12px;
+          font-size: 23px;
           font-weight: 900;
           letter-spacing: 3px;
         }
 
-        .brand-icon {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
-          display: grid;
-          place-items: center;
-          background: linear-gradient(135deg,#29baff,#15518c);
-          font-size: 22px;
-        }
-
         .brand small {
           display: block;
-          color: #7793ac;
           font-size: 9px;
+          color: #7e9ab3;
           letter-spacing: 2px;
-          margin-top: 3px;
+          margin-top: 5px;
         }
 
-        .g3-tag {
-          padding: 9px 14px;
-          border: 1px solid #2b6485;
-          border-radius: 30px;
+        .vehicle {
           color: #8edcff;
+          background: #102b40;
+          border: 1px solid #28658b;
+          border-radius: 30px;
+          padding: 9px 13px;
           font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 1px;
+          font-weight: bold;
         }
 
-        .heading {
-          max-width: 1200px;
-          margin: 35px auto 24px;
+        .intro, .nav, .content, .footer {
+          max-width: 1100px;
+          margin-left: auto;
+          margin-right: auto;
         }
 
-        .heading span {
-          color: #6bbfff;
-          font-size: 10px;
+        .intro { margin-top: 30px; }
+
+        .intro small {
+          color: #54bfff;
           letter-spacing: 3px;
-          font-weight: 800;
+          font-weight: bold;
         }
 
-        .heading h1 {
-          font-size: clamp(30px,5vw,47px);
+        .intro h1 {
+          font-size: clamp(29px, 5vw, 44px);
           margin: 10px 0;
-          letter-spacing: -2px;
         }
 
-        .heading p {
-          color: #8297ad;
+        .intro p {
+          color: #849bb0;
           font-size: 13px;
-          line-height: 1.7;
         }
 
-        .workspace {
-          max-width: 1200px;
-          margin: auto;
+        .nav {
+          display: flex;
+          gap: 8px;
+          margin-top: 25px;
+          margin-bottom: 20px;
+          overflow-x: auto;
+        }
+
+        button {
+          cursor: pointer;
+        }
+
+        .nav button {
+          flex: 1;
+          min-width: 90px;
+          padding: 13px 8px;
+          border-radius: 10px;
+          background: #101c29;
+          color: #a4b8ca;
+          border: 1px solid #30475d;
+          font-size: 11px;
+          font-weight: bold;
+        }
+
+        .nav button.active {
+          background: #17466a;
+          color: white;
+          border-color: #54bfff;
+        }
+
+        .content {
           display: grid;
-          grid-template-columns: minmax(0,1.05fr) minmax(300px,.95fr);
-          gap: 20px;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 16px;
           align-items: start;
         }
 
         .panel {
           min-width: 0;
-          border: 1px solid #263b50;
+          padding: 18px;
           border-radius: 18px;
-          padding: 20px;
-          background: linear-gradient(145deg,#121e2c,#0b111c);
-          box-shadow: 0 20px 60px #0005;
+          border: 1px solid #2a4055;
+          background: linear-gradient(145deg,#172433,#0a111c);
+          box-shadow: 0 20px 55px #0005;
         }
 
-        .panel-heading {
+        .heading {
           display: flex;
-          justify-content: space-between;
           align-items: center;
-          gap: 10px;
-          margin-bottom: 18px;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 20px;
         }
 
-        .panel-heading h2 {
-          font-size: 17px;
+        .heading h2 {
+          font-size: 16px;
           margin: 0;
         }
 
-        .panel-heading small {
-          color: #7792aa;
+        .heading small {
+          color: #6d8da8;
           font-size: 9px;
           letter-spacing: 1px;
         }
 
-        .preview-wrap {
+        /* G3 DISPLAY HOUSING */
+
+        .preview {
           display: flex;
           justify-content: center;
-          padding: 8px 0 18px;
+          padding: 12px 0 20px;
         }
 
-        .device {
+        .housing {
           width: min(100%, 300px);
-          padding: 15px 13px 22px;
-          border: 2px solid #526171;
-          border-radius: 39px;
-          background: linear-gradient(145deg,#394451,#111720 45%,#202a35);
-          box-shadow: 0 25px 60px #0009, inset 0 1px 2px #ffffff30;
+          padding: 14px;
+          border-radius: 34px;
+          border: 2px solid #596675;
+          background: linear-gradient(145deg,#3b4651,#111923 45%,#252f3b);
+          box-shadow: 0 25px 55px #0009,inset 0 1px 3px #ffffff40;
         }
 
         .screen {
           position: relative;
-          aspect-ratio: 3 / 4;
           overflow: hidden;
-          border: 5px solid #050609;
-          border-radius: 13px;
-          background-color: ${design.backgroundColor};
-          background-image: ${
-            design.background
-              ? `linear-gradient(#0005,#0005), url("${design.background}")`
-              : "radial-gradient(circle at 50% 40%,#29455d,#101824 70%)"
-          };
-          background-size: cover;
+          width: 100%;
+          aspect-ratio: 3 / 4;
+          border: 5px solid #030609;
+          border-radius: 10px;
+          background-color: ${d.backgroundColor};
+          color: ${d.color};
+          isolation: isolate;
+        }
+
+        .screen-bg {
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background-image:
+            ${d.background
+              ? `linear-gradient(#0003,#0003),url("${d.background}")`
+              : "radial-gradient(ellipse at 50% 45%,#16364c,#071522 75%)"};
+          background-size: ${d.backgroundSize};
           background-position: center;
-          color: white;
-          transition: .2s;
         }
 
         .screen.rainbow {
-          border-color: #111;
-          box-shadow: inset 0 0 30px #ffffff22;
-        }
-
-        .screen-top {
-          position: relative;
-          z-index: 2;
-          display: flex;
-          justify-content: space-between;
-          padding: 13px 12px;
-          font-size: 11px;
-          font-weight: 700;
-          text-shadow: 0 2px 5px #000;
-        }
-
-        .screen-center {
-          position: absolute;
-          inset: 20% 0 auto;
-          text-align: center;
-        }
-
-        .speed {
-          font-size: clamp(65px,15vw,91px);
-          font-weight: 900;
-          letter-spacing: -7px;
-          line-height: 1;
-          color: ${accent};
-          text-shadow: 0 0 22px ${design.color}55;
-        }
-
-        .speed-unit {
-          font-size: 14px;
-          font-weight: 800;
-          margin-top: 4px;
-          color: white;
-        }
-
-        .screen-stats {
-          position: absolute;
-          bottom: 12%;
-          left: 8%;
-          right: 8%;
-          display: flex;
-          justify-content: space-between;
-          gap: 8px;
-          padding-top: 10px;
-          border-top: 2px solid ${design.color};
-          font-size: 10px;
-          font-weight: 700;
-          text-shadow: 0 1px 4px #000;
-        }
-
-        .screen-stats b {
-          display: block;
-          font-size: 22px;
-          margin-top: 5px;
-        }
-
-        .screen-logo {
-          position: absolute;
-          bottom: 3%;
-          left: 0;
-          right: 0;
-          text-align: center;
-          font-size: 10px;
-          font-weight: 900;
-          letter-spacing: 2px;
-          text-shadow: 0 2px 5px #000;
-        }
-
-        .startup-preview {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: ${design.backgroundColor}dd;
-          background-image: ${
-            design.background
-              ? `linear-gradient(#0007,#0007),url("${design.background}")`
-              : "none"
-          };
-          background-size: cover;
-          background-position: center;
-        }
-
-        .startup-preview img {
-          width: 48%;
-          aspect-ratio: 1;
-          object-fit: cover;
-          border-radius: 10px;
-          border: 2px solid ${design.color};
-          box-shadow: 0 0 24px ${design.color}66;
-        }
-
-        .startup-fallback {
-          width: 48%;
-          aspect-ratio: 1;
-          display: grid;
-          place-items: center;
-          border: 2px solid ${design.color};
-          border-radius: 10px;
-          font-size: 32px;
-          font-weight: 900;
-          color: ${design.color};
-        }
-
-        .screen-park {
-          position: absolute;
-          inset: 0;
-          display: grid;
-          place-items: center;
-          text-align: center;
-        }
-
-        .park-circle {
-          width: 115px;
-          height: 115px;
-          border: 3px solid ${design.color};
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-          color: ${design.color};
-          font-size: 25px;
-          font-weight: 900;
-          box-shadow: 0 0 28px ${design.color}44;
-        }
-
-        .screen-park small {
-          display: block;
-          margin-top: 14px;
-          font-size: 12px;
-          letter-spacing: 3px;
-        }
-
-        .device-button {
-          width: 42px;
-          height: 42px;
-          border: 2px solid #56616d;
-          border-radius: 50%;
-          background: radial-gradient(#4b5662,#111820);
-          margin: 13px auto 0;
-          box-shadow: 0 4px 10px #0008;
-        }
-
-        .layout-tabs {
-          display: grid;
-          grid-template-columns: repeat(3,1fr);
-          gap: 7px;
-          margin-top: 15px;
-        }
-
-        .layout-tabs button, .tab-button {
-          border: 1px solid #30475d;
-          background: #101c29;
-          color: #9cb2c5;
-          border-radius: 9px;
-          padding: 11px 5px;
-          font-size: 11px;
-          font-weight: 700;
-        }
-
-        .layout-tabs button.active, .tab-button.active {
-          background: #1b4664;
-          color: white;
-          border-color: #68caff;
-        }
-
-        .design-section {
-          margin-top: 24px;
-        }
-
-        .design-section h3 {
-          font-size: 13px;
-          margin: 0 0 12px;
-        }
-
-        .theme-grid {
-          display: grid;
-          grid-template-columns: repeat(3,1fr);
-          gap: 9px;
-        }
-
-        .theme {
-          border: 1px solid #304357;
-          background: #101a26;
-          border-radius: 10px;
-          padding: 8px;
-          text-align: left;
-          color: #e8f4ff;
-        }
-
-        .theme.active {
-          border: 2px solid #72caff;
-          padding: 7px;
-        }
-
-        .theme-color {
-          display: block;
-          height: 36px;
-          border-radius: 6px;
-          margin-bottom: 7px;
-        }
-
-        .theme b {
-          font-size: 10px;
-        }
-
-        .upload-card {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          width: 100%;
-          padding: 13px;
-          border: 1px dashed #41627e;
-          border-radius: 11px;
-          background: #101c29;
-          color: #dceeff;
-          text-align: left;
-          margin-top: 9px;
-        }
-
-        .upload-icon {
-          width: 38px;
-          height: 38px;
-          flex: none;
-          display: grid;
-          place-items: center;
-          border-radius: 10px;
-          background: #193b55;
-          font-size: 19px;
-        }
-
-        .upload-card b {
-          display: block;
-          font-size: 11px;
-        }
-
-        .upload-card small {
-          display: block;
-          margin-top: 4px;
-          color: #8099ad;
-          font-size: 9px;
-        }
-
-        .color-row {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          flex-wrap: wrap;
-          margin-top: 12px;
-        }
-
-        .color-row input[type=color] {
-          width: 48px;
-          height: 42px;
-          padding: 3px;
-          border: 1px solid #425a70;
-          border-radius: 8px;
-          background: #101c29;
-        }
-
-        .rainbow-btn {
-          flex: 1;
-          min-width: 130px;
-          padding: 12px;
-          border-radius: 9px;
-          border: 1px solid #455b70;
-          background: linear-gradient(100deg,#ff4545,#ffc13b,#46e879,#39baff,#b76aff);
-          color: #08111a;
-          font-weight: 900;
-          font-size: 10px;
-        }
-
-        .rainbow-btn.active {
-          outline: 2px solid white;
-          outline-offset: 3px;
-        }
-
-        .toggle-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 12px 0;
-          border-bottom: 1px solid #26394b;
-          font-size: 11px;
-          color: #c6d5e2;
-        }
-
-        .toggle-row input {
-          width: 18px;
-          height: 18px;
-          accent-color: #62c6ff;
-        }
-
-        .text-input {
-          width: 100%;
-          padding: 12px;
-          background: #0c1621;
-          border: 1px solid #30475d;
-          border-radius: 9px;
-          color: white;
-          margin-top: 8px;
-        }
-
-        .action-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 9px;
-          margin-top: 20px;
-        }
-
-        .action {
-          padding: 13px 8px;
-          border-radius: 9px;
-          border: 1px solid #3c617c;
-          background: #173a53;
-          color: white;
-          font-size: 10px;
-          font-weight: 800;
-        }
-
-        .action.secondary {
-          background: #121e2b;
-          border-color: #34475b;
-        }
-
-        .notice {
-          max-width: 1200px;
-          margin: 15px auto 0;
-          color: #9ed9ff;
-          font-size: 11px;
-          min-height: 20px;
-        }
-
-        .footer-note {
-          max-width: 1200px;
-          margin: 22px auto 0;
-          color: #71879a;
-          font-size: 10px;
-          line-height: 1.7;
+          animation: rainbow 6s linear infinite;
         }
 
         @keyframes rainbow {
@@ -646,199 +320,571 @@ export default function App() {
           100% { filter: hue-rotate(360deg); }
         }
 
-        .rainbow-text {
-          animation: rainbow 4s linear infinite;
+        .contours {
+          position: absolute;
+          inset: 0;
+          opacity: .35;
+          pointer-events: none;
+          background-image:
+            repeating-radial-gradient(
+              ellipse at 30% 30%,
+              transparent 0px,
+              transparent 24px,
+              ${d.color} 25px,
+              transparent 27px,
+              transparent 42px
+            );
+        }
+
+        .top {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          padding: 12px 10px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 11px;
+          font-weight: 900;
+          text-shadow: 0 2px 5px #000;
+        }
+
+        .icons {
+          display: flex;
+          gap: 7px;
+          align-items: center;
+        }
+
+        .speed-area {
+          position: absolute;
+          top: 26%;
+          left: 0;
+          right: 0;
+          text-align: center;
+        }
+
+        .speed {
+          font-size: clamp(76px, 19vw, 112px);
+          line-height: .95;
+          font-weight: 900;
+          letter-spacing: -7px;
+          color: ${d.color};
+          text-shadow: 0 0 16px ${d.color}55;
+        }
+
+        .unit {
+          font-size: 15px;
+          font-weight: 900;
+          margin-top: 8px;
+          color: ${d.color};
+        }
+
+        .bottom-info {
+          position: absolute;
+          bottom: 8%;
+          left: 7%;
+          right: 7%;
+          border: 2px solid ${d.color};
+          border-radius: 12px;
+          padding: 9px 10px;
+          background: #07152299;
+          box-shadow: 0 0 12px ${d.color}30;
+        }
+
+        .bottom-label {
+          font-size: 9px;
+          font-weight: bold;
+          letter-spacing: 1px;
+        }
+
+        .bottom-value {
+          font-size: 33px;
+          font-weight: 900;
+          margin-top: 3px;
+          letter-spacing: -1px;
+        }
+
+        .bottom-unit {
+          font-size: 10px;
+          font-weight: bold;
+        }
+
+        .logo {
+          position: absolute;
+          bottom: 2%;
+          left: 0;
+          right: 0;
+          text-align: center;
+          font-size: 9px;
+          font-weight: 900;
+          letter-spacing: 2px;
+          text-shadow: 0 2px 5px black;
+        }
+
+        .startup {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          background: #050b15aa;
+        }
+
+        .startup img, .startup-placeholder {
+          width: 48%;
+          aspect-ratio: 1;
+          object-fit: cover;
+          border: 2px solid ${d.color};
+          border-radius: 8px;
+          box-shadow: 0 0 25px ${d.color}77;
+        }
+
+        .startup-placeholder {
+          display: grid;
+          place-items: center;
+          font-size: 40px;
+          font-weight: 900;
+          color: ${d.color};
+        }
+
+        .button-housing {
+          width: 42px;
+          height: 42px;
+          border: 2px solid #65717e;
+          border-radius: 50%;
+          margin: 13px auto 0;
+          background: radial-gradient(#4b5663,#141b23);
+        }
+
+        .layouts, .themes {
+          display: grid;
+          grid-template-columns: repeat(3,1fr);
+          gap: 8px;
+        }
+
+        .layouts button {
+          padding: 12px 4px;
+          border-radius: 9px;
+          border: 1px solid #334d64;
+          background: #101b28;
+          color: #b6c8d8;
+          font-size: 10px;
+          font-weight: bold;
+        }
+
+        .layouts button.active {
+          background: #19476a;
+          border-color: #65caff;
+          color: white;
+        }
+
+        .section { margin-top: 24px; }
+
+        .section h3 {
+          font-size: 13px;
+          margin-bottom: 12px;
+        }
+
+        .themes { grid-template-columns: repeat(3,1fr); }
+
+        .theme {
+          border: 1px solid #30475d;
+          border-radius: 9px;
+          padding: 8px;
+          background: #101b28;
+          color: white;
+          text-align: left;
+        }
+
+        .theme.active {
+          border: 2px solid #6acaff;
+          padding: 7px;
+        }
+
+        .swatch {
+          display: block;
+          height: 34px;
+          border-radius: 6px;
+          margin-bottom: 7px;
+        }
+
+        .theme b { font-size: 9px; }
+
+        .upload {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 13px;
+          border: 1px dashed #416581;
+          border-radius: 10px;
+          background: #101c29;
+          color: white;
+          text-align: left;
+        }
+
+        .upload strong {
+          display: block;
+          font-size: 11px;
+        }
+
+        .upload small {
+          display: block;
+          color: #8299ac;
+          font-size: 9px;
+          margin-top: 4px;
+        }
+
+        .field {
+          width: 100%;
+          padding: 12px;
+          border: 1px solid #30475d;
+          background: #0b1520;
+          color: white;
+          border-radius: 9px;
+          margin-top: 7px;
+        }
+
+        .color-row {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        input[type=color] {
+          width: 48px;
+          height: 42px;
+          padding: 3px;
+          background: #111d29;
+          border: 1px solid #3c5267;
+          border-radius: 8px;
+        }
+
+        .rainbow-btn {
+          flex: 1;
+          padding: 12px;
+          border: 0;
+          border-radius: 9px;
+          color: #07111c;
+          font-size: 10px;
+          font-weight: 900;
+          background: linear-gradient(100deg,red,orange,yellow,lime,cyan,blue,violet);
+        }
+
+        .toggle {
+          display: flex;
+          justify-content: space-between;
+          padding: 12px 0;
+          border-bottom: 1px solid #273a4d;
+          font-size: 11px;
+        }
+
+        .toggle input { accent-color: #55c5ff; }
+
+        .actions {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          margin-top: 20px;
+        }
+
+        .action {
+          padding: 13px 6px;
+          border: 1px solid #3c6c8d;
+          border-radius: 9px;
+          background: #174263;
+          color: white;
+          font-size: 10px;
+          font-weight: 900;
+        }
+
+        .secondary {
+          background: #101b28;
+          border-color: #34495e;
+        }
+
+        .message {
+          color: #8bd5ff;
+          font-size: 11px;
+          margin-top: 16px;
+        }
+
+        .gallery {
+          max-width: 1100px;
+          margin: auto;
+          display: grid;
+          grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
+          gap: 12px;
+        }
+
+        .gallery-card {
+          background: #111c29;
+          border: 1px solid #30475d;
+          padding: 13px;
+          border-radius: 12px;
+        }
+
+        .gallery-card h3 { font-size: 13px; }
+
+        .gallery-card button {
+          padding: 9px;
+          border: 1px solid #3c617c;
+          background: #173a53;
+          color: white;
+          border-radius: 7px;
+          font-size: 10px;
+        }
+
+        .footer {
+          margin-top: 30px;
+          color: #71879a;
+          font-size: 10px;
+          line-height: 1.7;
         }
 
         @media(max-width:760px) {
-          .studio { padding: 14px; }
-          .workspace { grid-template-columns: 1fr; }
-          .device { width: min(100%,270px); }
-          .panel { padding: 15px; }
-          .heading { margin-top: 25px; }
+          .content { grid-template-columns: 1fr; }
+          .app { padding: 13px; }
+          .panel { padding: 14px; }
         }
       `}</style>
 
-      <header className="studio-header">
+      <header className="header">
         <div className="brand">
-          <div className="brand-icon">A</div>
-          <div>
-            AERONIX
-            <small>DISPLAY STUDIO</small>
-          </div>
+          AERONIX
+          <small>G3 DISPLAY CUSTOMIZER</small>
         </div>
-        <div className="g3-tag">G3 MAX ONLY</div>
+        <div className="vehicle">G3 MAX ONLY</div>
       </header>
 
-      <section className="heading">
-        <span>PERSONAL DISPLAY CREATOR / 01</span>
-        <h1>Build your own display.</h1>
-        <p>Gestalte dein G3 Display. Eigene Bilder, eigene Farben und dein eigener Stil.</p>
+      <section className="intro">
+        <small>ORIGINAL DISPLAY CUSTOMIZATION</small>
+        <h1>Your G3. Your Display.</h1>
+        <p>Gestalte die Optik deines G3 Displays nach deinem Geschmack.</p>
       </section>
 
-      <div className="workspace">
+      <nav className="nav">
+        <button className={page === "studio" ? "active" : ""} onClick={() => setPage("studio")}>▣ Studio</button>
+        <button className={page === "themes" ? "active" : ""} onClick={() => setPage("themes")}>◈ Farben</button>
+        <button className={page === "gallery" ? "active" : ""} onClick={() => setPage("gallery")}>▤ Galerie</button>
+        <button onClick={() => fileInput.current?.click()}>↑ Import</button>
+        <input hidden ref={fileInput} type="file" accept=".json,application/json" onChange={importDesign}/>
+      </nav>
 
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Display Preview</h2>
-            <small>LIVE PREVIEW</small>
-          </div>
+      {page === "studio" && (
+        <div className="content">
+          <section className="panel">
+            <div className="heading">
+              <h2>Original G3 Display</h2>
+              <small>LIVE PREVIEW</small>
+            </div>
 
-          <div className="preview-wrap">
-            <div className="device">
-              <div className={`screen ${design.rainbow ? "rainbow" : ""}`}>
-                {design.layout === "drive" && <>
-                  <div className="screen-top">
-                    <span>{design.clock ? "17:03" : ""}</span>
-                    <span>◈ E D S ◈</span>
-                  </div>
+            <div className="preview">
+              <div className="housing">
+                <div className={`screen ${d.rainbow ? "rainbow" : ""}`}>
+                  <div className="screen-bg"/>
+                  <div className="contours"/>
 
-                  {design.speed && <div className="screen-center">
-                    <div className={design.rainbow ? "speed rainbow-text" : "speed"}>25</div>
-                    <div className="speed-unit">km/h</div>
-                  </div>}
+                  {d.layout === "drive" && <>
+                    <div className="top">
+                      <span>17:03</span>
+                      <span className="icons">◈ E D S ◉</span>
+                    </div>
 
-                  <div className="screen-stats">
-                    {design.battery && <div>▣ AKKU <b>87%</b></div>}
-                    {design.odometer && <div>ODO <b>484 km</b></div>}
-                  </div>
+                    <div className="speed-area">
+                      <div className="speed">23</div>
+                      <div className="unit">km/h</div>
+                    </div>
 
-                  <div className="screen-logo">{design.logo}</div>
-                </>}
+                    <div className="bottom-info">
+                      <div className="bottom-label">G3 MAX · RANGE</div>
+                      <div className="bottom-value">
+                        {d.showRange ? "42.3" : "—"}
+                        <span className="bottom-unit"> km</span>
+                      </div>
+                      {d.showBattery && (
+                        <div className="bottom-label">▣ AKKU 87%</div>
+                      )}
+                    </div>
 
-                {design.layout === "park" && <div className="screen-park">
-                  <div>
-                    <div className="park-circle">P</div>
-                    <small>PARK MODE</small>
-                    <div className="screen-logo">{design.logo}</div>
-                  </div>
-                </div>}
+                    <div className="logo">{d.logo}</div>
+                  </>}
 
-                {design.layout === "startup" && <div className="startup-preview">
-                  {design.startupImage
-                    ? <img src={design.startupImage} alt="Eigenes Startbild"/>
-                    : <div className="startup-fallback">A</div>}
-                </div>}
+                  {d.layout === "park" && (
+                    <div className="startup">
+                      <div style={{textAlign:"center"}}>
+                        <div style={{fontSize:55,fontWeight:900}}>P</div>
+                        <div style={{letterSpacing:3}}>PARK MODE</div>
+                        <div className="logo">{d.logo}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {d.layout === "startup" && (
+                    <div className="startup">
+                      {d.startupImage
+                        ? <img src={d.startupImage} alt="Startbild"/>
+                        : <div className="startup-placeholder">G3</div>}
+                    </div>
+                  )}
+                </div>
+                <div className="button-housing"/>
               </div>
-              <div className="device-button"/>
             </div>
-          </div>
 
-          <div className="layout-tabs">
-            <button className={design.layout === "drive" ? "active" : ""} onClick={() => change("layout","drive")}>FAHREN</button>
-            <button className={design.layout === "park" ? "active" : ""} onClick={() => change("layout","park")}>PARKEN</button>
-            <button className={design.layout === "startup" ? "active" : ""} onClick={() => change("layout","startup")}>STARTLOGO</button>
-          </div>
-
-          <div className="design-section">
-            <h3>Display Themes</h3>
-            <div className="theme-grid">
-              {themes.map(t => <button
-                key={t.name}
-                className={`theme ${design.theme === t.name ? "active" : ""}`}
-                onClick={() => setDesign(old => ({
-                  ...old,
-                  theme: t.name,
-                  color: t.color,
-                  backgroundColor: t.bg,
-                  rainbow: false
-                }))}
-              >
-                <span className="theme-color" style={{
-                  background: `linear-gradient(135deg,${t.color},${t.bg})`
-                }}/>
-                <b>{t.name}</b>
-              </button>)}
+            <div className="layouts">
+              <button className={d.layout === "drive" ? "active" : ""} onClick={() => update("layout","drive")}>FAHREN</button>
+              <button className={d.layout === "park" ? "active" : ""} onClick={() => update("layout","park")}>PARKEN</button>
+              <button className={d.layout === "startup" ? "active" : ""} onClick={() => update("layout","startup")}>START</button>
             </div>
+
+            <div className="section">
+              <h3>Original-Farbprofile</h3>
+              <div className="themes">
+                {themes.map(t => (
+                  <button
+                    key={t[0]}
+                    className="theme"
+                    onClick={() => theme(t)}
+                  >
+                    <span className="swatch" style={{background:`linear-gradient(135deg,${t[1]},${t[2]})`}}/>
+                    <b>{t[0]}</b>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="heading">
+              <h2>Display Customization</h2>
+              <small>SETTINGS</small>
+            </div>
+
+            <div className="section">
+              <h3>Display Hintergrund</h3>
+              <button className="upload" onClick={() => bgInput.current?.click()}>
+                <span>▧</span>
+                <span>
+                  <strong>Foto aus Galerie wählen</strong>
+                  <small>Eigenes Bild als Displayhintergrund</small>
+                </span>
+              </button>
+              <input hidden ref={bgInput} type="file" accept="image/*" onChange={e => upload(e,"background")}/>
+              {d.background && (
+                <button className="action secondary" style={{marginTop:8}} onClick={() => update("background","")}>Hintergrund entfernen</button>
+              )}
+            </div>
+
+            <div className="section">
+              <h3>Startbildschirm</h3>
+              <button className="upload" onClick={() => startInput.current?.click()}>
+                <span>▣</span>
+                <span>
+                  <strong>Eigenes Startfoto hochladen</strong>
+                  <small>Quadratisches Bild in der Displaymitte</small>
+                </span>
+              </button>
+              <input hidden ref={startInput} type="file" accept="image/*" onChange={e => upload(e,"startupImage")}/>
+              {d.startupImage && (
+                <button className="action secondary" style={{marginTop:8}} onClick={() => update("startupImage","")}>Startfoto entfernen</button>
+              )}
+            </div>
+
+            <div className="section">
+              <h3>Displayfarbe ändern</h3>
+              <div className="color-row">
+                <input type="color" value={d.color} onChange={e => update("color",e.target.value)}/>
+                <span style={{fontSize:11,color:"#9db5c8"}}>{d.color}</span>
+              </div>
+              <button className="rainbow-btn" style={{marginTop:12,width:"100%"}} onClick={() => update("rainbow",!d.rainbow)}>
+                {d.rainbow ? "✓ RAINBOW AKTIV" : "🌈 RAINBOW COLOR MODE"}
+              </button>
+            </div>
+
+            <div className="section">
+              <h3>Hintergrundfarbe</h3>
+              <input type="color" value={d.backgroundColor} onChange={e => update("backgroundColor",e.target.value)}/>
+            </div>
+
+            <div className="section">
+              <h3>Bilddarstellung</h3>
+              <select className="field" value={d.backgroundSize} onChange={e => update("backgroundSize",e.target.value)}>
+                <option value="cover">Bild ausfüllen</option>
+                <option value="contain">Ganzes Bild anzeigen</option>
+                <option value="100% 100%">Bild strecken</option>
+              </select>
+            </div>
+
+            <div className="section">
+              <h3>Displayanzeigen</h3>
+              <label className="toggle">
+                Akkuanzeige
+                <input type="checkbox" checked={d.showBattery} onChange={e => update("showBattery",e.target.checked)}/>
+              </label>
+              <label className="toggle">
+                Reichweitenanzeige
+                <input type="checkbox" checked={d.showRange} onChange={e => update("showRange",e.target.checked)}/>
+              </label>
+            </div>
+
+            <div className="section">
+              <h3>Eigenes Logo</h3>
+              <input className="field" maxLength={16} value={d.logo} onChange={e => update("logo",e.target.value)}/>
+            </div>
+
+            <div className="actions">
+              <button className="action" onClick={save}>♡ SPEICHERN</button>
+              <button className="action" onClick={exportDesign}>↓ EXPORT DATEI</button>
+              <button className="action secondary" onClick={() => fileInput.current?.click()}>↑ IMPORT</button>
+              <button className="action secondary" onClick={() => setD(factory)}>RESET</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {page === "themes" && (
+        <section className="panel" style={{maxWidth:1100,margin:"auto"}}>
+          <div className="heading"><h2>Display Farben</h2></div>
+          <div className="themes">
+            {themes.map(t => (
+              <button className="theme" key={t[0]} onClick={() => {theme(t);setPage("studio");}}>
+                <span className="swatch" style={{height:90,background:`linear-gradient(135deg,${t[1]},${t[2]})`}}/>
+                <b>{t[0]}</b>
+              </button>
+            ))}
           </div>
         </section>
+      )}
 
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Design Settings</h2>
-            <small>CUSTOMIZE</small>
-          </div>
-
-          <div className="design-section">
-            <h3>Eigener Hintergrund</h3>
-            <button className="upload-card" onClick={() => bgInput.current?.click()}>
-              <span className="upload-icon">▧</span>
-              <span>
-                <b>Foto aus Galerie auswählen</b>
-                <small>JPG, PNG, WEBP · Max. 12 MB</small>
-              </span>
-            </button>
-            <input ref={bgInput} hidden type="file" accept="image/*" onChange={e => uploadImage(e,"background")}/>
-            {design.background && <button className="action secondary" style={{marginTop:8}} onClick={() => change("background","")}>Hintergrund entfernen</button>}
-          </div>
-
-          <div className="design-section">
-            <h3>Eigenes Startbild</h3>
-            <button className="upload-card" onClick={() => logoInput.current?.click()}>
-              <span className="upload-icon">▣</span>
-              <span>
-                <b>Quadratisches Startfoto hochladen</b>
-                <small>Wird mittig auf dem Startbildschirm angezeigt</small>
-              </span>
-            </button>
-            <input ref={logoInput} hidden type="file" accept="image/*" onChange={e => uploadImage(e,"startupImage")}/>
-            {design.startupImage && <button className="action secondary" style={{marginTop:8}} onClick={() => change("startupImage","")}>Startfoto entfernen</button>}
-          </div>
-
-          <div className="design-section">
-            <h3>Display-Farben</h3>
-            <div className="color-row">
-              <input type="color" value={design.color} onChange={e => change("color",e.target.value)}/>
-              <span style={{fontSize:11,color:"#9db5c8"}}>{design.color}</span>
-              <button className={`rainbow-btn ${design.rainbow ? "active" : ""}`} onClick={() => change("rainbow",!design.rainbow)}>🌈 RAINBOW MODE</button>
+      {page === "gallery" && (
+        <section className="gallery">
+          {gallery.length === 0 && (
+            <div className="panel">
+              <h2>Deine Galerie ist noch leer.</h2>
+              <p>Speichere zuerst ein Design im Studio.</p>
+              <button className="action" onClick={() => setPage("studio")}>STUDIO ÖFFNEN</button>
             </div>
-          </div>
+          )}
 
-          <div className="design-section">
-            <h3>Hintergrundfarbe</h3>
-            <div className="color-row">
-              <input type="color" value={design.backgroundColor} onChange={e => change("backgroundColor",e.target.value)}/>
-              <span style={{fontSize:11,color:"#9db5c8"}}>{design.backgroundColor}</span>
-            </div>
-          </div>
-
-          <div className="design-section">
-            <h3>Display-Elemente</h3>
-            {[
-              ["speed","Geschwindigkeit"],
-              ["battery","Akkuanzeige"],
-              ["odometer","Kilometerstand"],
-              ["clock","Uhrzeit"]
-            ].map(([key,label]) => <label className="toggle-row" key={key}>
-              {label}
-              <input type="checkbox" checked={design[key]} onChange={e => change(key,e.target.checked)}/>
-            </label>)}
-          </div>
-
-          <div className="design-section">
-            <h3>Eigenes Logo / Schrift</h3>
-            <input className="text-input" maxLength={16} value={design.logo} onChange={e => change("logo",e.target.value)} placeholder="Dein Name oder Logo-Text"/>
-          </div>
-
-          <div className="action-grid">
-            <button className="action" onClick={exportDesign}>↓ EXPORT DESIGN</button>
-            <button className="action secondary" onClick={() => importInput.current?.click()}>↑ IMPORT DESIGN</button>
-            <input ref={importInput} hidden type="file" accept=".json,.aeronix.json,application/json" onChange={importDesign}/>
-            <button className="action secondary" onClick={reset}>RESET</button>
-            <button className="action" onClick={exportDesign}>SAVE DESIGN</button>
-          </div>
+          {gallery.map(item => (
+            <article className="gallery-card" key={item.id}>
+              <h3>{item.name}</h3>
+              <p style={{fontSize:10,color:"#8ca2b5"}}>G3 MAX DESIGN</p>
+              <button onClick={() => {setD(item.design);setPage("studio");}}>ÖFFNEN</button>
+              <button style={{marginLeft:7}} onClick={() => setGallery(old => old.filter(x => x.id !== item.id))}>LÖSCHEN</button>
+            </article>
+          ))}
         </section>
-      </div>
+      )}
 
-      <div className="notice" role="status">{notice}</div>
+      <div className="message">{message}</div>
 
-      <p className="footer-note">
-        AERONIX DISPLAY STUDIO · G3 MAX EDITION.
-        Die Vorschau und exportierten JSON-Dateien sind Design-Konfigurationen.
-        Sie sind noch keine verifizierten BLE-Displaydateien und verändern
-        weder Scooter-Firmware noch das originale Display.
-      </p>
+      <footer className="footer">
+        AERONIX · G3 MAX DISPLAY STUDIO
+        <br/>
+        Die Vorschau zeigt ein Designmodell. Exportierte JSON-Dateien speichern die Gestaltungseinstellungen und sind keine verifizierten BLE-Display-Firmwaredateien.
+      </footer>
     </main>
   );
 }
- 
