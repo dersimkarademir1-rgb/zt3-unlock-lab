@@ -1,76 +1,78 @@
-import React, { useState } from "react";
-import "./App.css";
 
-const DEFAULT_ELEMENTS = {
+import React, { useState } from "react";
+
+const themes = {
+  AERONIX: {
+    accent: "#48c8ff",
+    glow: "rgba(72,200,255,.25)",
+    background: "#080d14",
+  },
+  KASAI: {
+    accent: "#ff405d",
+    glow: "rgba(255,64,93,.25)",
+    background: "#10090e",
+  },
+  NOVEX: {
+    accent: "#a78bfa",
+    glow: "rgba(167,139,250,.25)",
+    background: "#0d0a16",
+  },
+  PHANTOM: {
+    accent: "#e5e7eb",
+    glow: "rgba(229,231,235,.16)",
+    background: "#090b0e",
+  },
+  VOLT: {
+    accent: "#b5ff45",
+    glow: "rgba(181,255,69,.22)",
+    background: "#0b1009",
+  },
+};
+
+const initialIndicators = {
   eco: false,
-  sport: false,
+  sport: true,
   bluetooth: false,
   lock: false,
-  light: false,
+  light: true,
   left: false,
   right: false,
   cruise: false,
   warning: false,
-  battery: true,
-  speed: true,
   temperature: false,
+  battery: true,
   odometer: true,
 };
 
-const PRESETS = {
-  STOCK: {
-    accent: "#f4f4f4",
-    background: "#080b0f",
-    text: "#ffffff",
-    secondary: "#858b94",
-    ring: "#ffffff",
-  },
-  KASAI: {
-    accent: "#ff3b4e",
-    background: "#10090d",
-    text: "#ffffff",
-    secondary: "#a77a80",
-    ring: "#ff3b4e",
-  },
-  "NØVEX": {
-    accent: "#00d9ff",
-    background: "#061018",
-    text: "#effaff",
-    secondary: "#6b9aa9",
-    ring: "#00d9ff",
-  },
-  NEON: {
-    accent: "#a8ff35",
-    background: "#0a1007",
-    text: "#f5ffe9",
-    secondary: "#8da77a",
-    ring: "#a8ff35",
-  },
-};
-
-const ELEMENTS = [
-  { id: "eco", name: "ECO", detail: "Eco-Fahrmodus", icon: "E" },
-  { id: "sport", name: "SPORT", detail: "Sport-Fahrmodus", icon: "S" },
-  { id: "bluetooth", name: "Bluetooth", detail: "Bluetooth-Symbol", icon: "ᛒ" },
-  { id: "lock", name: "Schloss", detail: "Schloss-Symbol", icon: "▣" },
-  { id: "light", name: "Licht", detail: "Lichtanzeige", icon: "☼" },
-  { id: "left", name: "Linker Blinker", detail: "Linker Richtungsanzeiger", icon: "◀" },
-  { id: "right", name: "Rechter Blinker", detail: "Rechter Richtungsanzeiger", icon: "▶" },
-  { id: "cruise", name: "Cruise", detail: "Tempomat-Anzeige", icon: "C" },
-  { id: "warning", name: "Warnung", detail: "Warnsymbol", icon: "!" },
-  { id: "battery", name: "Akku", detail: "Akkuanzeige", icon: "▰" },
-  { id: "speed", name: "Geschwindigkeit", detail: "Große Geschwindigkeitsanzeige", icon: "km/h" },
-  { id: "temperature", name: "Temperatur", detail: "Temperaturanzeige", icon: "°" },
-  { id: "odometer", name: "Kilometerstand", detail: "Gesamtkilometer", icon: "ODO" },
+const indicators = [
+  ["eco", "ECO Mode", "Eco-Fahrmodus", "E"],
+  ["sport", "Sport Mode", "Sport-Anzeige", "S"],
+  ["bluetooth", "Bluetooth", "Bluetooth-Symbol", "ᛒ"],
+  ["lock", "Lock", "Schloss-Symbol", "▣"],
+  ["light", "Headlight", "Lichtanzeige", "☼"],
+  ["left", "Left Signal", "Linker Blinker", "◀"],
+  ["right", "Right Signal", "Rechter Blinker", "▶"],
+  ["cruise", "Cruise Control", "Tempomat-Symbol", "C"],
+  ["warning", "Warning", "Warnsymbol", "!"],
+  ["temperature", "Temperature", "Temperaturanzeige", "°"],
+  ["battery", "Battery", "Akkuanzeige", "▰"],
+  ["odometer", "Odometer", "Kilometerstand", "ODO"],
 ];
 
-function Toggle({ value, onChange }) {
+const tabs = [
+  ["overview", "Overview", "⌂"],
+  ["design", "Design Studio", "◈"],
+  ["indicators", "Indicators", "◉"],
+  ["colors", "Appearance", "◐"],
+  ["startup", "Boot Screen", "✦"],
+];
+
+function Toggle({ value, onClick }) {
   return (
     <button
-      className={`toggle ${value ? "active" : ""}`}
-      onClick={onChange}
+      onClick={onClick}
+      className={`toggle ${value ? "on" : ""}`}
       type="button"
-      aria-label="Ein/Aus"
     >
       <span />
     </button>
@@ -78,62 +80,58 @@ function Toggle({ value, onChange }) {
 }
 
 function App() {
-  const [page, setPage] = useState("display");
-  const [preset, setPreset] = useState("STOCK");
-  const [elements, setElements] = useState(DEFAULT_ELEMENTS);
-  const [accent, setAccent] = useState(PRESETS.STOCK.accent);
-  const [background, setBackground] = useState(PRESETS.STOCK.background);
-  const [textColor, setTextColor] = useState(PRESETS.STOCK.text);
-  const [secondary, setSecondary] = useState(PRESETS.STOCK.secondary);
-  const [ring, setRing] = useState(PRESETS.STOCK.ring);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [theme, setTheme] = useState("AERONIX");
+  const [activeIndicators, setActiveIndicators] =
+    useState(initialIndicators);
   const [speed, setSpeed] = useState(24);
   const [battery, setBattery] = useState(76);
   const [distance, setDistance] = useState(1284);
   const [logo, setLogo] = useState("AERONIX");
   const [showLogo, setShowLogo] = useState(true);
+  const [customAccent, setCustomAccent] = useState(null);
 
-  const updateElement = (id) => {
-    setElements((old) => ({ ...old, [id]: !old[id] }));
+  const current = themes[theme];
+  const accent = customAccent || current.accent;
+
+  const toggleIndicator = (id) => {
+    setActiveIndicators((old) => ({
+      ...old,
+      [id]: !old[id],
+    }));
   };
 
-  const applyPreset = (name) => {
-    const theme = PRESETS[name];
-    setPreset(name);
-    setAccent(theme.accent);
-    setBackground(theme.background);
-    setTextColor(theme.text);
-    setSecondary(theme.secondary);
-    setRing(theme.ring);
+  const selectTheme = (name) => {
+    setTheme(name);
+    setCustomAccent(null);
   };
 
-  const resetElements = () => setElements(DEFAULT_ELEMENTS);
-
-  const exportDesign = () => {
-    const data = {
-      preset,
-      elements,
-      accent,
-      background,
-      textColor,
-      secondary,
-      ring,
+  const exportProfile = () => {
+    const profile = {
+      theme,
+      activeIndicators,
+      speed,
+      battery,
+      distance,
       logo,
       showLogo,
+      customAccent,
     };
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob(
+      [JSON.stringify(profile, null, 2)],
+      { type: "application/json" }
+    );
 
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "aeronix-display-design.json";
-    link.click();
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "aeronix-profile.json";
+    a.click();
     URL.revokeObjectURL(url);
   };
 
-  const importDesign = (event) => {
+  const importProfile = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -142,17 +140,25 @@ function App() {
     reader.onload = () => {
       try {
         const data = JSON.parse(reader.result);
-        if (data.elements) setElements(data.elements);
-        if (data.accent) setAccent(data.accent);
-        if (data.background) setBackground(data.background);
-        if (data.textColor) setTextColor(data.textColor);
-        if (data.secondary) setSecondary(data.secondary);
-        if (data.ring) setRing(data.ring);
-        if (data.logo) setLogo(data.logo);
-        if (typeof data.showLogo === "boolean") setShowLogo(data.showLogo);
-        if (data.preset) setPreset(data.preset);
+
+        if (data.activeIndicators)
+          setActiveIndicators(data.activeIndicators);
+        if (data.theme && themes[data.theme])
+          setTheme(data.theme);
+        if (typeof data.speed === "number")
+          setSpeed(data.speed);
+        if (typeof data.battery === "number")
+          setBattery(data.battery);
+        if (typeof data.distance === "number")
+          setDistance(data.distance);
+        if (typeof data.logo === "string")
+          setLogo(data.logo);
+        if (typeof data.showLogo === "boolean")
+          setShowLogo(data.showLogo);
+        if (data.customAccent)
+          setCustomAccent(data.customAccent);
       } catch {
-        alert("Diese Design-Datei konnte nicht gelesen werden.");
+        alert("Invalid profile file.");
       }
     };
 
@@ -160,23 +166,17 @@ function App() {
     event.target.value = "";
   };
 
-  const themeStyle = {
-    "--accent": accent,
-    "--display-bg": background,
-    "--display-text": textColor,
-    "--display-secondary": secondary,
-    "--display-ring": ring,
-  };
-
-  const navigation = [
-    { id: "display", label: "Display", icon: "▣" },
-    { id: "elements", label: "Elemente", icon: "◈" },
-    { id: "colors", label: "Farben", icon: "◉" },
-    { id: "logo", label: "Startlogo", icon: "✦" },
-  ];
+  const activeCount = Object.values(activeIndicators).filter(Boolean).length;
 
   return (
-    <div className="aeronix-app" style={themeStyle}>
+    <div
+      className="app"
+      style={{
+        "--accent": accent,
+        "--glow": current.glow,
+        "--surface": current.background,
+      }}
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap');
 
@@ -184,30 +184,34 @@ function App() {
 
         body {
           margin: 0;
-          background: #07090d;
+          background: #070a0f;
           font-family: Inter, sans-serif;
         }
 
-        .aeronix-app {
+        button, input { font: inherit; }
+
+        button { -webkit-tap-highlight-color: transparent; }
+
+        .app {
           min-height: 100vh;
+          color: #f3f6fa;
           background:
-            radial-gradient(ellipse at 50% -20%, #172337 0%, transparent 50%),
-            #07090d;
-          color: white;
-          padding: 25px 18px 50px;
+            radial-gradient(ellipse at 70% -15%, #1a2c43 0%, transparent 42%),
+            #070a0f;
+          padding: 22px;
         }
 
-        .app-inner {
-          width: 100%;
-          max-width: 1050px;
+        .layout {
+          max-width: 1250px;
           margin: auto;
         }
 
         .topbar {
+          height: 66px;
           display: flex;
-          align-items: center;
           justify-content: space-between;
-          gap: 15px;
+          align-items: center;
+          border-bottom: 1px solid #1c2734;
           margin-bottom: 30px;
         }
 
@@ -217,390 +221,388 @@ function App() {
           gap: 12px;
         }
 
-        .brand-mark {
-          width: 42px;
-          height: 42px;
-          border: 1px solid #34465d;
-          background: linear-gradient(145deg, #18283d, #0b111c);
-          border-radius: 13px;
+        .brand-symbol {
+          width: 39px;
+          height: 39px;
           display: grid;
           place-items: center;
+          background: linear-gradient(145deg, #1d344c, #101923);
+          border: 1px solid #34516a;
+          border-radius: 12px;
           color: var(--accent);
           font-weight: 900;
           font-size: 19px;
-          box-shadow: 0 0 25px #0008;
+          box-shadow: 0 0 25px var(--glow);
         }
 
-        .brand-name {
-          font-size: 17px;
+        .brand-title {
+          font-size: 16px;
           font-weight: 900;
           letter-spacing: 3px;
         }
 
-        .brand-sub {
+        .brand-subtitle {
           font-size: 9px;
-          color: #78889b;
+          color: #738297;
           letter-spacing: 2px;
           margin-top: 4px;
         }
 
-        .version {
-          border: 1px solid #263445;
-          color: #8293a8;
-          border-radius: 20px;
-          padding: 8px 12px;
+        .status {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: #8795a7;
           font-size: 10px;
           letter-spacing: 1px;
-          white-space: nowrap;
+          border: 1px solid #263342;
+          padding: 9px 13px;
+          border-radius: 30px;
+          background: #101721;
         }
 
-        .heading {
-          margin-bottom: 22px;
+        .status-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #e4a64d;
+          box-shadow: 0 0 10px #e4a64d;
+        }
+
+        .hero {
+          display: flex;
+          justify-content: space-between;
+          align-items: end;
+          gap: 20px;
+          margin-bottom: 25px;
         }
 
         .eyebrow {
           color: var(--accent);
           font-size: 10px;
-          letter-spacing: 3px;
           font-weight: 800;
-          margin-bottom: 9px;
+          letter-spacing: 3px;
+          margin-bottom: 10px;
         }
 
-        .heading h1 {
-          font-size: clamp(25px, 5vw, 38px);
+        .hero h1 {
+          font-size: clamp(27px, 5vw, 43px);
+          letter-spacing: -2px;
+          line-height: 1.05;
           margin: 0;
           font-weight: 900;
-          letter-spacing: -1.5px;
         }
 
-        .heading p {
-          color: #7d8999;
-          font-size: 13px;
+        .hero p {
+          color: #7f8da0;
+          font-size: 12px;
+          margin-top: 10px;
           line-height: 1.6;
-          margin: 10px 0 0;
         }
 
-        .navigation {
+        .hero-tag {
+          color: var(--accent);
+          font-size: 10px;
+          letter-spacing: 2px;
+          border: 1px solid #293849;
+          padding: 10px 13px;
+          border-radius: 8px;
+          white-space: nowrap;
+        }
+
+        .nav {
           display: flex;
           gap: 7px;
           padding: 6px;
-          border: 1px solid #202b39;
-          background: #0c1119;
-          border-radius: 15px;
-          margin-bottom: 23px;
+          border: 1px solid #202c3a;
+          border-radius: 14px;
+          background: #0c121a;
           overflow-x: auto;
+          margin-bottom: 20px;
         }
 
-        .nav-button {
+        .nav button {
+          min-width: 115px;
           flex: 1;
-          min-width: 100px;
-          padding: 12px 14px;
-          background: transparent;
-          color: #78879a;
+          padding: 12px 10px;
           border: 0;
-          border-radius: 10px;
-          font-size: 12px;
+          border-radius: 9px;
+          background: transparent;
+          color: #7e8da0;
+          font-size: 11px;
           font-weight: 700;
           cursor: pointer;
           transition: .2s;
         }
 
-        .nav-button.active {
+        .nav button.active {
           color: white;
-          background: #1a2635;
-          box-shadow: inset 0 0 0 1px #34475d;
+          background: #1b2939;
+          box-shadow: inset 0 0 0 1px #34485e;
         }
 
         .nav-icon {
           color: var(--accent);
-          margin-right: 8px;
+          margin-right: 7px;
         }
 
-        .main-grid {
+        .grid {
           display: grid;
-          grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+          grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr);
           gap: 18px;
           align-items: start;
         }
 
         .panel {
-          background: linear-gradient(145deg, #111923, #0b1017);
-          border: 1px solid #202d3b;
-          border-radius: 18px;
-          padding: 20px;
           min-width: 0;
+          background: linear-gradient(145deg, #121b26, #0c121a);
+          border: 1px solid #243141;
+          border-radius: 17px;
+          padding: 19px;
+          box-shadow: 0 15px 40px #0002;
         }
 
-        .panel-title {
-          font-size: 13px;
-          font-weight: 800;
-          letter-spacing: .5px;
+        .panel-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
           margin-bottom: 5px;
         }
 
-        .panel-description {
-          color: #778699;
-          font-size: 11px;
-          line-height: 1.5;
-          margin-bottom: 18px;
+        .panel-heading h2 {
+          font-size: 12px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          margin: 0;
         }
 
-        .display-shell {
-          padding: 14px;
-          border-radius: 23px;
-          background: linear-gradient(145deg, #27303b, #080a0e 45%, #202936);
-          border: 1px solid #46515e;
-          box-shadow: 0 20px 55px #0009;
+        .panel-sub {
+          font-size: 10px;
+          color: #77869a;
+          line-height: 1.6;
+          margin-bottom: 19px;
         }
 
-        .display-screen {
+        .small-label {
+          color: #75869a;
+          font-size: 9px;
+          letter-spacing: 2px;
+          font-weight: 800;
+          margin: 20px 0 12px;
+        }
+
+        .display-frame {
+          padding: 12px;
+          border-radius: 22px;
+          background: linear-gradient(145deg, #3c4652, #111720 28%, #303b48);
+          border: 1px solid #56616c;
+          box-shadow: 0 22px 50px #0009;
+        }
+
+        .display {
           min-height: 275px;
-          border-radius: 14px;
-          padding: 17px 17px 14px;
           position: relative;
           overflow: hidden;
+          border-radius: 13px;
+          padding: 15px;
+          color: white;
           background:
-            radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
-            var(--display-bg);
-          border: 1px solid #ffffff15;
-          color: var(--display-text);
+            radial-gradient(ellipse at 50% 40%, var(--glow), transparent 60%),
+            var(--surface);
+          border: 1px solid #ffffff20;
           font-family: "Space Mono", monospace;
         }
 
-        .display-screen::after {
+        .display:after {
           content: "";
           position: absolute;
           inset: 0;
           pointer-events: none;
-          opacity: .13;
+          opacity: .09;
           background: repeating-linear-gradient(
-            to bottom,
+            0deg,
             transparent 0px,
             transparent 3px,
-            #ffffff 4px
+            white 4px
           );
         }
 
-        .screen-top {
+        .display-top {
+          position: relative;
+          z-index: 1;
           display: flex;
-          align-items: center;
           justify-content: space-between;
-          min-height: 25px;
-          position: relative;
-          z-index: 1;
-          gap: 8px;
-        }
-
-        .screen-icons {
-          display: flex;
           align-items: center;
+          gap: 8px;
+          min-height: 23px;
+        }
+
+        .symbols {
+          display: flex;
+          gap: 10px;
           flex-wrap: wrap;
-          gap: 11px;
-          font-size: 12px;
-          font-weight: 700;
+          align-items: center;
         }
 
-        .screen-icon {
+        .symbol {
           color: var(--accent);
-          text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent);
+          font-size: 11px;
+          font-weight: 900;
+          text-shadow: 0 0 12px var(--glow);
         }
 
-        .screen-mode {
+        .battery-percent {
+          font-size: 11px;
           color: var(--accent);
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 1px;
         }
 
-        .speed-area {
+        .speed-display {
           position: relative;
           z-index: 1;
+          min-height: 177px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          padding: 22px 0 15px;
         }
 
         .speed-number {
-          font-size: clamp(65px, 13vw, 91px);
+          font-size: clamp(75px, 14vw, 105px);
+          line-height: .95;
           font-weight: 700;
-          letter-spacing: -8px;
-          line-height: 1;
-          color: var(--display-text);
-          text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 15%, transparent);
+          letter-spacing: -9px;
+          text-shadow: 0 0 30px var(--glow);
         }
 
         .speed-unit {
-          font-size: 12px;
-          letter-spacing: 3px;
-          color: var(--display-secondary);
-          margin-top: 8px;
+          font-size: 11px;
+          letter-spacing: 4px;
+          color: #92a0b0;
+          margin-top: 12px;
         }
 
-        .screen-bottom {
+        .display-bottom {
+          position: relative;
+          z-index: 1;
           display: flex;
           justify-content: space-between;
           align-items: end;
-          gap: 10px;
-          border-top: 1px solid #ffffff18;
-          padding-top: 13px;
-          position: relative;
-          z-index: 1;
+          border-top: 1px solid #ffffff22;
+          padding-top: 12px;
+          min-height: 45px;
         }
 
-        .screen-data-label {
-          color: var(--display-secondary);
-          font-size: 9px;
-          letter-spacing: 1px;
+        .data-label {
+          font-size: 8px;
+          letter-spacing: 2px;
+          color: #8190a1;
           margin-bottom: 5px;
         }
 
-        .screen-data-value {
-          font-size: 14px;
-          font-weight: 700;
+        .data-value {
+          font-size: 13px;
+          color: white;
         }
 
-        .battery-visual {
+        .battery-bar {
           width: 75px;
-          height: 12px;
-          border: 1px solid var(--display-secondary);
-          border-radius: 3px;
+          height: 9px;
           padding: 2px;
-          position: relative;
+          border: 1px solid #8a9aab;
+          border-radius: 3px;
           margin-top: 6px;
         }
 
         .battery-fill {
           height: 100%;
           background: var(--accent);
-          border-radius: 1px;
+          box-shadow: 0 0 8px var(--glow);
         }
 
-        .battery-visual::after {
-          content: "";
-          position: absolute;
-          right: -5px;
-          top: 3px;
-          width: 3px;
-          height: 4px;
-          background: var(--display-secondary);
-        }
-
-        .preview-note {
+        .preview-caption {
           text-align: center;
-          color: #667487;
-          font-size: 10px;
-          margin-top: 13px;
+          color: #627186;
+          font-size: 9px;
+          letter-spacing: 1px;
+          margin-top: 12px;
         }
 
-        .preset-list {
+        .theme-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
           gap: 9px;
         }
 
-        .preset-button {
-          padding: 14px;
+        .theme-card {
+          background: #0a1119;
+          border: 1px solid #273648;
           border-radius: 12px;
-          background: #0a1018;
-          border: 1px solid #253344;
-          color: #a7b3c2;
+          padding: 13px;
           text-align: left;
+          color: white;
           cursor: pointer;
           transition: .2s;
         }
 
-        .preset-button.active {
+        .theme-card.active {
           border-color: var(--accent);
-          background: #17212d;
-          color: white;
-          box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
+          background: #172332;
+          box-shadow: 0 0 18px var(--glow);
         }
 
-        .preset-name {
-          font-size: 12px;
+        .theme-name {
+          font-size: 11px;
           font-weight: 900;
           letter-spacing: 1px;
         }
 
-        .preset-dot {
+        .theme-description {
+          font-size: 9px;
+          color: #77879a;
+          margin-top: 6px;
+        }
+
+        .theme-dot {
+          display: inline-block;
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          display: inline-block;
           margin-right: 7px;
-          background: var(--preset-color);
         }
 
-        .preset-caption {
-          font-size: 10px;
-          color: #728196;
-          margin-top: 7px;
+        .control {
+          padding: 13px;
+          background: #0b121a;
+          border: 1px solid #223143;
+          border-radius: 11px;
+          margin-bottom: 9px;
         }
 
-        .section-label {
-          color: #77879a;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 2px;
-          margin: 22px 0 12px;
-        }
-
-        .element-list {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .element-row {
+        .control-head {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 12px;
-          padding: 13px;
-          background: #0b1119;
-          border: 1px solid #1e2b3a;
-          border-radius: 12px;
         }
 
-        .element-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          min-width: 0;
-        }
-
-        .element-icon {
-          width: 34px;
-          height: 34px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          border-radius: 9px;
-          background: #182332;
-          color: var(--accent);
+        .control-title {
           font-size: 11px;
-          font-weight: 900;
-        }
-
-        .element-name {
-          font-size: 12px;
           font-weight: 700;
         }
 
-        .element-detail {
-          color: #748296;
-          font-size: 10px;
-          margin-top: 4px;
+        .control-description {
+          color: #75869a;
+          font-size: 9px;
+          margin-top: 5px;
         }
 
         .toggle {
           width: 42px;
-          height: 24px;
+          height: 23px;
+          border: 1px solid #39485a;
           border-radius: 30px;
-          border: 1px solid #344151;
-          background: #151d28;
+          background: #18212c;
           padding: 3px;
           cursor: pointer;
           flex-shrink: 0;
@@ -609,60 +611,35 @@ function App() {
 
         .toggle span {
           display: block;
-          width: 16px;
-          height: 16px;
+          width: 15px;
+          height: 15px;
           border-radius: 50%;
-          background: #758194;
+          background: #748397;
           transition: .2s;
         }
 
-        .toggle.active {
-          background: color-mix(in srgb, var(--accent) 25%, #111923);
+        .toggle.on {
+          background: color-mix(in srgb, var(--accent) 23%, #111923);
           border-color: var(--accent);
         }
 
-        .toggle.active span {
-          transform: translateX(17px);
+        .toggle.on span {
+          transform: translateX(18px);
           background: var(--accent);
-          box-shadow: 0 0 10px var(--accent);
+          box-shadow: 0 0 9px var(--accent);
         }
 
-        .color-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
+        .count {
+          color: var(--accent);
+          font-size: 10px;
+          font-family: "Space Mono", monospace;
         }
 
-        .color-card {
-          background: #0b1119;
-          border: 1px solid #243141;
-          border-radius: 12px;
-          padding: 13px;
-        }
-
-        .color-card label {
-          display: block;
-          color: #aeb9c7;
-          font-size: 11px;
-          margin-bottom: 10px;
-          font-weight: 700;
-        }
-
-        .color-input {
-          width: 100%;
-          height: 39px;
-          border: 1px solid #344255;
-          background: #111923;
-          border-radius: 8px;
-          cursor: pointer;
-          padding: 3px;
-        }
-
-        .slider-row {
+        .range-row {
           display: flex;
           align-items: center;
           gap: 12px;
-          margin: 15px 0;
+          margin: 13px 0;
         }
 
         input[type="range"] {
@@ -670,200 +647,236 @@ function App() {
           accent-color: var(--accent);
         }
 
-        .slider-value {
-          min-width: 48px;
-          text-align: right;
+        .range-value {
           color: var(--accent);
           font-family: "Space Mono", monospace;
-          font-size: 12px;
+          font-size: 11px;
+          min-width: 55px;
+          text-align: right;
         }
 
         .text-input {
           width: 100%;
-          border-radius: 10px;
-          border: 1px solid #293849;
-          background: #080e15;
-          color: white;
           padding: 13px;
+          background: #090f16;
+          border: 1px solid #2a394b;
+          border-radius: 9px;
           outline: none;
-          font-family: inherit;
-          font-size: 13px;
+          color: white;
+          font-size: 12px;
         }
 
         .text-input:focus {
           border-color: var(--accent);
         }
 
-        .action-button {
-          width: 100%;
-          border: 1px solid #34475c;
-          background: #182536;
-          color: white;
-          padding: 13px;
-          border-radius: 10px;
-          cursor: pointer;
-          font-weight: 800;
-          font-size: 11px;
-          letter-spacing: 1px;
-          margin-top: 10px;
+        .color-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 11px;
         }
 
-        .action-button.primary {
+        .color-box {
+          background: #0a1119;
+          border: 1px solid #253548;
+          border-radius: 11px;
+          padding: 12px;
+        }
+
+        .color-box label {
+          display: block;
+          font-size: 10px;
+          color: #a7b3c2;
+          margin-bottom: 10px;
+        }
+
+        .color-box input {
+          width: 100%;
+          height: 38px;
+          border: 0;
+          background: transparent;
+          cursor: pointer;
+        }
+
+        .button {
+          width: 100%;
+          border: 1px solid #30445a;
+          background: #182638;
+          color: white;
+          padding: 13px;
+          border-radius: 9px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          cursor: pointer;
+          margin-top: 9px;
+        }
+
+        .button.primary {
           background: var(--accent);
-          color: #061018;
+          color: #071019;
           border-color: var(--accent);
         }
 
-        .action-button:hover {
-          filter: brightness(1.12);
-        }
-
-        .notice {
-          margin-top: 18px;
-          padding: 13px;
-          border-radius: 11px;
-          background: #101923;
-          border: 1px solid #263747;
-          color: #8d9daf;
-          font-size: 10px;
-          line-height: 1.6;
-        }
-
-        .notice strong {
-          color: var(--accent);
+        .button:hover {
+          filter: brightness(1.13);
         }
 
         .logo-preview {
-          min-height: 180px;
-          border: 1px solid #28394b;
-          border-radius: 15px;
-          background: radial-gradient(circle, #18283a, #080d14 70%);
+          min-height: 190px;
           display: grid;
           place-items: center;
           text-align: center;
+          background: radial-gradient(circle, #1a2c40, #090e15 70%);
+          border: 1px solid #2c4054;
+          border-radius: 14px;
           margin-bottom: 18px;
         }
 
         .logo-preview strong {
           display: block;
-          color: var(--accent);
-          font-size: clamp(25px, 6vw, 42px);
+          font-size: clamp(25px, 6vw, 43px);
           letter-spacing: 5px;
-          font-weight: 900;
-          text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 40%, transparent);
+          color: var(--accent);
+          text-shadow: 0 0 30px var(--glow);
         }
 
-        .logo-preview span {
-          color: #788a9e;
+        .logo-preview small {
+          display: block;
+          color: #8192a5;
           font-size: 9px;
           letter-spacing: 4px;
           margin-top: 10px;
-          display: block;
         }
+
+        .notice {
+          border: 1px solid #263747;
+          background: #101923;
+          color: #8292a5;
+          border-radius: 11px;
+          padding: 13px;
+          font-size: 10px;
+          line-height: 1.6;
+          margin-top: 18px;
+        }
+
+        .notice b { color: var(--accent); }
 
         .footer {
           text-align: center;
-          color: #4f5c6c;
+          color: #526174;
           font-size: 9px;
           letter-spacing: 2px;
-          margin-top: 30px;
+          padding: 28px 0 10px;
         }
 
-        @media (max-width: 700px) {
-          .aeronix-app { padding: 20px 12px 40px; }
-          .main-grid { grid-template-columns: 1fr; }
+        @media(max-width: 760px) {
+          .app { padding: 14px; }
+          .grid { grid-template-columns: 1fr; }
+          .hero { align-items: start; }
+          .hero-tag { display: none; }
           .panel { padding: 15px; }
-          .display-screen { min-height: 255px; }
-          .topbar { margin-bottom: 24px; }
-          .version { font-size: 9px; }
+          .nav button { min-width: 105px; }
         }
       `}</style>
 
-      <div className="app-inner">
+      <div className="layout">
         <header className="topbar">
           <div className="brand">
-            <div className="brand-mark">A</div>
+            <div className="brand-symbol">A</div>
             <div>
-              <div className="brand-name">AERONIX</div>
-              <div className="brand-sub">DISPLAY STUDIO</div>
+              <div className="brand-title">AERONIX</div>
+              <div className="brand-subtitle">NEXT GENERATION DISPLAY LAB</div>
             </div>
           </div>
-          <div className="version">G3 DESIGN LAB</div>
+          <div className="status">
+            <span className="status-dot" />
+            VISUAL MODE
+          </div>
         </header>
 
-        <div className="heading">
-          <div className="eyebrow">PERSONALIZE YOUR DISPLAY</div>
-          <h1>G3 Display Studio</h1>
-          <p>Gestalte deine Display-Vorschau mit eigenen Farben, Symbolen und Designs.</p>
-        </div>
+        <section className="hero">
+          <div>
+            <div className="eyebrow">G3 DISPLAY CUSTOMIZATION</div>
+            <h1>Make it yours.</h1>
+            <p>
+              Build your own display identity.
+              <br />
+              Customize every visual detail.
+            </p>
+          </div>
+          <div className="hero-tag">AERONIX / STUDIO 01</div>
+        </section>
 
-        <nav className="navigation">
-          {navigation.map((item) => (
+        <nav className="nav">
+          {tabs.map(([id, name, icon]) => (
             <button
-              key={item.id}
-              className={`nav-button ${page === item.id ? "active" : ""}`}
-              onClick={() => setPage(item.id)}
+              key={id}
+              className={activeTab === id ? "active" : ""}
+              onClick={() => setActiveTab(id)}
             >
-              <span className="nav-icon">{item.icon}</span>
-              {item.label}
+              <span className="nav-icon">{icon}</span>
+              {name}
             </button>
           ))}
         </nav>
 
-        {page === "display" && (
-          <div className="main-grid">
+        {activeTab === "overview" && (
+          <div className="grid">
             <section className="panel">
-              <div className="panel-title">DISPLAY PREVIEW</div>
-              <div className="panel-description">
-                Live-Vorschau deiner ausgewählten Display-Gestaltung.
+              <div className="panel-heading">
+                <h2>DISPLAY PREVIEW</h2>
+                <span className="count">LIVE PREVIEW</span>
+              </div>
+              <div className="panel-sub">
+                Your current G3 visual configuration.
               </div>
 
-              <div className="display-shell">
-                <div className="display-screen">
-                  <div className="screen-top">
-                    <div className="screen-icons">
-                      {elements.eco && <span className="screen-icon">ECO</span>}
-                      {elements.sport && <span className="screen-icon">SPORT</span>}
-                      {elements.bluetooth && <span className="screen-icon">ᛒ</span>}
-                      {elements.lock && <span className="screen-icon">▣</span>}
-                      {elements.light && <span className="screen-icon">☼</span>}
-                      {elements.left && <span className="screen-icon">◀</span>}
-                      {elements.right && <span className="screen-icon">▶</span>}
-                      {elements.cruise && <span className="screen-icon">C</span>}
-                      {elements.warning && <span className="screen-icon">!</span>}
+              <div className="display-frame">
+                <div className="display">
+                  <div className="display-top">
+                    <div className="symbols">
+                      {indicators.map(([id, , , icon]) =>
+                        activeIndicators[id] &&
+                        id !== "battery" &&
+                        id !== "odometer" &&
+                        id !== "temperature" ? (
+                          <span className="symbol" key={id}>{icon}</span>
+                        ) : null
+                      )}
                     </div>
-                    {elements.battery && (
-                      <div className="screen-mode">{battery}%</div>
+                    {activeIndicators.battery && (
+                      <span className="battery-percent">{battery}%</span>
                     )}
                   </div>
 
-                  {elements.speed && (
-                    <div className="speed-area">
-                      <div className="speed-number">{speed}</div>
-                      <div className="speed-unit">KM / H</div>
+                  <div className="speed-display">
+                    <div className="speed-number">
+                      {activeIndicators.speed === false ? "--" : speed}
                     </div>
-                  )}
+                    <div className="speed-unit">KM / H</div>
+                  </div>
 
-                  <div className="screen-bottom">
+                  <div className="display-bottom">
                     <div>
-                      {elements.odometer && (
+                      {activeIndicators.odometer && (
                         <>
-                          <div className="screen-data-label">ODO</div>
-                          <div className="screen-data-value">{distance} km</div>
+                          <div className="data-label">ODO</div>
+                          <div className="data-value">{distance} km</div>
                         </>
                       )}
-                      {elements.temperature && (
-                        <div style={{ marginTop: 10 }}>
-                          <div className="screen-data-label">TEMP</div>
-                          <div className="screen-data-value">32°C</div>
+                      {activeIndicators.temperature && (
+                        <div style={{ marginTop: 9 }}>
+                          <div className="data-label">TEMP</div>
+                          <div className="data-value">32°C</div>
                         </div>
                       )}
                     </div>
 
-                    {elements.battery && (
+                    {activeIndicators.battery && (
                       <div>
-                        <div className="screen-data-label">BATTERY</div>
-                        <div className="battery-visual">
+                        <div className="data-label">BATTERY</div>
+                        <div className="battery-bar">
                           <div
                             className="battery-fill"
                             style={{ width: `${battery}%` }}
@@ -875,30 +888,31 @@ function App() {
                 </div>
               </div>
 
-              <div className="preview-note">
-                VISUAL SIMULATION · NOT CONNECTED TO SCOOTER
+              <div className="preview-caption">
+                DISPLAY SIMULATION · NOT CONNECTED
               </div>
 
-              <div className="section-label">PRESET DESIGNS</div>
-              <div className="preset-list">
-                {Object.keys(PRESETS).map((name) => (
+              <div className="small-label">SELECT YOUR DESIGN</div>
+              <div className="theme-grid">
+                {Object.entries(themes).map(([name, value]) => (
                   <button
                     key={name}
-                    className={`preset-button ${preset === name ? "active" : ""}`}
-                    onClick={() => applyPreset(name)}
+                    className={`theme-card ${theme === name ? "active" : ""}`}
+                    onClick={() => selectTheme(name)}
                   >
-                    <div className="preset-name">
+                    <div className="theme-name">
                       <span
-                        className="preset-dot"
-                        style={{ "--preset-color": PRESETS[name].accent }}
+                        className="theme-dot"
+                        style={{ background: value.accent }}
                       />
                       {name}
                     </div>
-                    <div className="preset-caption">
-                      {name === "STOCK" && "Original inspired"}
-                      {name === "KASAI" && "Red signature"}
-                      {name === "NØVEX" && "Ice blue edition"}
-                      {name === "NEON" && "Neon green edition"}
+                    <div className="theme-description">
+                      {name === "AERONIX" && "Signature blue"}
+                      {name === "KASAI" && "Crimson edition"}
+                      {name === "NOVEX" && "Purple edition"}
+                      {name === "PHANTOM" && "Stealth edition"}
+                      {name === "VOLT" && "Electric edition"}
                     </div>
                   </button>
                 ))}
@@ -906,13 +920,16 @@ function App() {
             </section>
 
             <section className="panel">
-              <div className="panel-title">LIVE CONTROLS</div>
-              <div className="panel-description">
-                Ändere die Werte, um die Vorschau zu testen.
+              <div className="panel-heading">
+                <h2>QUICK SETTINGS</h2>
+                <span className="count">{activeCount} ACTIVE</span>
+              </div>
+              <div className="panel-sub">
+                Change the values shown in the display preview.
               </div>
 
-              <div className="section-label">GESCHWINDIGKEITSANZEIGE</div>
-              <div className="slider-row">
+              <div className="small-label">SPEED PREVIEW</div>
+              <div className="range-row">
                 <input
                   type="range"
                   min="0"
@@ -920,11 +937,11 @@ function App() {
                   value={speed}
                   onChange={(e) => setSpeed(Number(e.target.value))}
                 />
-                <span className="slider-value">{speed} km/h</span>
+                <span className="range-value">{speed} km/h</span>
               </div>
 
-              <div className="section-label">AKKUANZEIGE</div>
-              <div className="slider-row">
+              <div className="small-label">BATTERY PREVIEW</div>
+              <div className="range-row">
                 <input
                   type="range"
                   min="0"
@@ -932,190 +949,233 @@ function App() {
                   value={battery}
                   onChange={(e) => setBattery(Number(e.target.value))}
                 />
-                <span className="slider-value">{battery}%</span>
+                <span className="range-value">{battery}%</span>
               </div>
 
-              <div className="section-label">KILOMETERSTAND</div>
+              <div className="small-label">ODOMETER PREVIEW</div>
               <input
                 className="text-input"
                 type="number"
-                min="0"
                 value={distance}
                 onChange={(e) => setDistance(Number(e.target.value))}
               />
 
-              <div className="section-label">DISPLAY-ELEMENTE</div>
-              <div className="element-list">
-                {ELEMENTS.slice(0, 6).map((item) => (
-                  <div className="element-row" key={item.id}>
-                    <div className="element-left">
-                      <div className="element-icon">{item.icon}</div>
-                      <div>
-                        <div className="element-name">{item.name}</div>
-                        <div className="element-detail">{item.detail}</div>
-                      </div>
+              <div className="small-label">DISPLAY INDICATORS</div>
+              {indicators.slice(0, 5).map(([id, name, description]) => (
+                <div className="control" key={id}>
+                  <div className="control-head">
+                    <div>
+                      <div className="control-title">{name}</div>
+                      <div className="control-description">{description}</div>
                     </div>
                     <Toggle
-                      value={elements[item.id]}
-                      onChange={() => updateElement(item.id)}
+                      value={activeIndicators[id]}
+                      onClick={() => toggleIndicator(id)}
                     />
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
 
               <button
-                className="action-button"
-                onClick={() => setPage("elements")}
+                className="button"
+                onClick={() => setActiveTab("indicators")}
               >
-                ALLE ELEMENTE ÖFFNEN →
+                OPEN ALL INDICATORS →
               </button>
             </section>
           </div>
         )}
 
-        {page === "elements" && (
+        {activeTab === "design" && (
           <section className="panel">
-            <div className="panel-title">DISPLAY ELEMENTS</div>
-            <div className="panel-description">
-              Jedes Symbol lässt sich einzeln ein- und ausschalten.
-              Deaktivierte Symbole werden in der Vorschau ausgeblendet.
+            <div className="panel-heading">
+              <h2>DESIGN STUDIO</h2>
+              <span className="count">05 PRESETS</span>
+            </div>
+            <div className="panel-sub">
+              Choose a complete visual identity for your display.
             </div>
 
-            <div className="element-list">
-              {ELEMENTS.map((item) => (
-                <div className="element-row" key={item.id}>
-                  <div className="element-left">
-                    <div className="element-icon">{item.icon}</div>
-                    <div>
-                      <div className="element-name">{item.name}</div>
-                      <div className="element-detail">{item.detail}</div>
-                    </div>
-                  </div>
-                  <Toggle
-                    value={elements[item.id]}
-                    onChange={() => updateElement(item.id)}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <button className="action-button" onClick={resetElements}>
-              ELEMENTE ZURÜCKSETZEN
-            </button>
-          </section>
-        )}
-
-        {page === "colors" && (
-          <section className="panel">
-            <div className="panel-title">COLOR CUSTOMIZATION</div>
-            <div className="panel-description">
-              Erstelle deine eigene Farbkombination oder wähle eines der Presets.
-            </div>
-
-            <div className="color-grid">
-              <div className="color-card">
-                <label>Akzentfarbe</label>
-                <input
-                  className="color-input"
-                  type="color"
-                  value={accent}
-                  onChange={(e) => {
-                    setAccent(e.target.value);
-                    setPreset("CUSTOM");
-                  }}
-                />
-              </div>
-
-              <div className="color-card">
-                <label>Display-Hintergrund</label>
-                <input
-                  className="color-input"
-                  type="color"
-                  value={background}
-                  onChange={(e) => {
-                    setBackground(e.target.value);
-                    setPreset("CUSTOM");
-                  }}
-                />
-              </div>
-
-              <div className="color-card">
-                <label>Haupttext</label>
-                <input
-                  className="color-input"
-                  type="color"
-                  value={textColor}
-                  onChange={(e) => {
-                    setTextColor(e.target.value);
-                    setPreset("CUSTOM");
-                  }}
-                />
-              </div>
-
-              <div className="color-card">
-                <label>Sekundärtext</label>
-                <input
-                  className="color-input"
-                  type="color"
-                  value={secondary}
-                  onChange={(e) => {
-                    setSecondary(e.target.value);
-                    setPreset("CUSTOM");
-                  }}
-                />
-              </div>
-
-              <div className="color-card">
-                <label>Display-Ring</label>
-                <input
-                  className="color-input"
-                  type="color"
-                  value={ring}
-                  onChange={(e) => {
-                    setRing(e.target.value);
-                    setPreset("CUSTOM");
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="section-label">SCHNELLE FARBPALETTEN</div>
-            <div className="preset-list">
-              {Object.keys(PRESETS).map((name) => (
+            <div className="theme-grid">
+              {Object.entries(themes).map(([name, value]) => (
                 <button
                   key={name}
-                  className={`preset-button ${preset === name ? "active" : ""}`}
-                  onClick={() => applyPreset(name)}
+                  className={`theme-card ${theme === name ? "active" : ""}`}
+                  onClick={() => selectTheme(name)}
+                  style={{ padding: 22 }}
                 >
-                  <div className="preset-name">{name}</div>
-                  <div className="preset-caption">
-                    {PRESETS[name].accent}
+                  <div
+                    style={{
+                      height: 60,
+                      borderRadius: 9,
+                      marginBottom: 15,
+                      background: `radial-gradient(circle, ${value.glow}, ${value.background})`,
+                      border: `1px solid ${value.accent}66`,
+                      display: "grid",
+                      placeItems: "center",
+                      color: value.accent,
+                      fontFamily: "monospace",
+                      fontSize: 24,
+                    }}
+                  >
+                    24
+                  </div>
+                  <div className="theme-name">{name}</div>
+                  <div className="theme-description">
+                    {theme === name ? "CURRENT DESIGN" : "SELECT DESIGN"}
                   </div>
                 </button>
               ))}
             </div>
+
+            <div className="small-label">CURRENT CONFIGURATION</div>
+            <div className="display-frame">
+              <div className="display">
+                <div className="speed-display">
+                  <div className="speed-number">{speed}</div>
+                  <div className="speed-unit">KM / H</div>
+                </div>
+              </div>
+            </div>
           </section>
         )}
 
-        {page === "logo" && (
+        {activeTab === "indicators" && (
           <section className="panel">
-            <div className="panel-title">BOOT SCREEN DESIGN</div>
-            <div className="panel-description">
-              Gestalte das Startlogo deiner Display-Vorschau.
+            <div className="panel-heading">
+              <h2>INDICATOR CONTROL</h2>
+              <span className="count">{activeCount} / {indicators.length}</span>
+            </div>
+            <div className="panel-sub">
+              Each indicator has its own setting. Disabled icons are hidden
+              from the display preview.
+            </div>
+
+            {indicators.map(([id, name, description, icon]) => (
+              <div className="control" key={id}>
+                <div className="control-head">
+                  <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                    <div
+                      style={{
+                        width: 34,
+                        height: 34,
+                        display: "grid",
+                        placeItems: "center",
+                        borderRadius: 9,
+                        color: "var(--accent)",
+                        background: "#1a2736",
+                        fontWeight: 900,
+                        fontSize: 12,
+                      }}
+                    >
+                      {icon}
+                    </div>
+                    <div>
+                      <div className="control-title">{name}</div>
+                      <div className="control-description">{description}</div>
+                    </div>
+                  </div>
+                  <Toggle
+                    value={activeIndicators[id]}
+                    onClick={() => toggleIndicator(id)}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <button
+              className="button"
+              onClick={() => setActiveIndicators(initialIndicators)}
+            >
+              RESET INDICATORS
+            </button>
+          </section>
+        )}
+
+        {activeTab === "colors" && (
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>APPEARANCE</h2>
+              <span className="count">CUSTOM COLORS</span>
+            </div>
+            <div className="panel-sub">
+              Choose the accent color used throughout your visual design.
+            </div>
+
+            <div className="color-grid">
+              <div className="color-box">
+                <label>Accent Color</label>
+                <input
+                  type="color"
+                  value={accent}
+                  onChange={(e) => setCustomAccent(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="small-label">QUICK COLORS</div>
+            <div className="theme-grid">
+              {[
+                "#48c8ff",
+                "#ff405d",
+                "#a78bfa",
+                "#e5e7eb",
+                "#b5ff45",
+                "#ffb84d",
+              ].map((color) => (
+                <button
+                  key={color}
+                  className="theme-card"
+                  onClick={() => setCustomAccent(color)}
+                >
+                  <div
+                    style={{
+                      height: 30,
+                      borderRadius: 7,
+                      background: color,
+                    }}
+                  />
+                  <div className="theme-description">{color}</div>
+                </button>
+              ))}
+            </div>
+
+            <div className="small-label">PREVIEW</div>
+            <div className="display-frame">
+              <div className="display">
+                <div className="speed-display">
+                  <div className="speed-number">{speed}</div>
+                  <div className="speed-unit">KM / H</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === "startup" && (
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>BOOT SCREEN DESIGNER</h2>
+              <span className="count">STARTUP VISUAL</span>
+            </div>
+            <div className="panel-sub">
+              Customize the logo shown in your website preview.
             </div>
 
             <div className="logo-preview">
               {showLogo ? (
                 <div>
                   <strong>{logo || "AERONIX"}</strong>
-                  <span>DISPLAY SYSTEM</span>
+                  <small>DISPLAY SYSTEM</small>
                 </div>
               ) : (
-                <span>STARTLOGO AUSGEBLENDET</span>
+                <span style={{ color: "#8192a5", fontSize: 11 }}>
+                  LOGO HIDDEN
+                </span>
               )}
             </div>
 
-            <div className="section-label">LOGO-TEXT</div>
+            <div className="small-label">LOGO TEXT</div>
             <input
               className="text-input"
               value={logo}
@@ -1124,55 +1184,55 @@ function App() {
               placeholder="AERONIX"
             />
 
-            <div className="element-row" style={{ marginTop: 15 }}>
-              <div>
-                <div className="element-name">Startlogo anzeigen</div>
-                <div className="element-detail">Logo in der Vorschau einblenden</div>
+            <div className="control" style={{ marginTop: 15 }}>
+              <div className="control-head">
+                <div>
+                  <div className="control-title">Show startup logo</div>
+                  <div className="control-description">
+                    Toggle the logo in the preview.
+                  </div>
+                </div>
+                <Toggle
+                  value={showLogo}
+                  onClick={() => setShowLogo(!showLogo)}
+                />
               </div>
-              <Toggle
-                value={showLogo}
-                onChange={() => setShowLogo((old) => !old)}
-              />
             </div>
           </section>
         )}
 
         <section className="panel" style={{ marginTop: 18 }}>
-          <div className="panel-title">DESIGN PROFILE</div>
-          <div className="panel-description">
-            Speichere dein Design als Datei oder lade ein vorhandenes Profil.
+          <div className="panel-heading">
+            <h2>PROFILE MANAGER</h2>
+            <span className="count">LOCAL DESIGN</span>
+          </div>
+          <div className="panel-sub">
+            Export your visual profile or import a previously saved one.
           </div>
 
-          <button className="action-button primary" onClick={exportDesign}>
-            ↓ EXPORT DESIGN
+          <button className="button primary" onClick={exportProfile}>
+            ↓ EXPORT PROFILE
           </button>
 
-          <label
-            className="action-button"
-            style={{
-              display: "block",
-              textAlign: "center",
-              cursor: "pointer",
-            }}
-          >
-            ↑ IMPORT DESIGN
+          <label className="button" style={{ display: "block", textAlign: "center" }}>
+            ↑ IMPORT PROFILE
             <input
               type="file"
               accept=".json,application/json"
-              onChange={importDesign}
+              onChange={importProfile}
               style={{ display: "none" }}
             />
           </label>
         </section>
 
         <div className="notice">
-          <strong>INFO:</strong> AERONIX Display Studio ist eine visuelle
-          Design-Vorschau. Die Einstellungen verändern ausschließlich die
-          Website und werden nicht auf den Scooter übertragen.
+          <b>VISUAL DEMO ONLY</b> — This studio changes the appearance of
+          the website preview only. It does not connect to, write to, or
+          modify scooter firmware.
         </div>
 
         <footer className="footer">
-          AERONIX · DISPLAY STUDIO · VISUAL DESIGN LAB
+          AERONIX © DISPLAY DESIGN STUDIO
         </footer>
       </div>
     </div>
