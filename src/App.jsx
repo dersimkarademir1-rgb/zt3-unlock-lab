@@ -1,33 +1,64 @@
 import React, { useEffect, useState } from "react";
 
 const COLORS = ["#ffffff","#c0c7d1","#8a8f98","#ff3326","#ff1f5a","#ff6a1a",
-  "#ff9f1c","#ffd60a","#f4ffc4","#b5ff45","#22e06b","#00e0b8",
-  "#22d3ee","#1e90ff","#3b5bff","#8b5cf6","#ff4fd8","rainbow"];
+  "#ff9f1c","#ffd60a","#f4ffc4","#b5ff45","#22c55e","#00b8a0",
+  "#6fd3f5","#1e90ff","#2b46d6","#8b5cf6","#e040c0","rainbow"];
+const LIGHT = ["#ffffff","#c0c7d1","#f4ffc4","#b5ff45","#ffd60a","#6fd3f5"];
 
-const PARTS = [["speed","km/h Anzeige"],["clock","Uhrzeit"],["battery","Akku & Range"],
-  ["trip","ODO Kilometer"],["light","Licht-Symbol"],["left","Linker Blinker"],
-  ["right","Rechter Blinker"],["cruise","Tempomat"],["eco","ECO"],["bt","Bluetooth"]];
+const PARTS = [["speed","Tempo"],["unit","km/h Schrift"],["clock","Uhrzeit"],
+  ["battery","Range-Kasten"],["trip","ODO"],["light","Licht"],["left","Blinker links"],
+  ["right","Blinker rechts"],["cruise","Tempomat"],["eco","ECO"],["bt","Bluetooth"]];
+
+const glow = (a, b) =>
+  `linear-gradient(155deg,#000 18%,${a} 32%,#02030a 46%,#02030a 66%,${b} 80%,#000 94%)`;
 
 const BGS = {
-  Schwarz: "#000",
-  KASAI: "radial-gradient(circle at 50% 100%,#8a0f16,#1a0408 55%,#000)",
-  Carbon: "repeating-linear-gradient(45deg,#08080a 0 5px,#1b1c20 5px 10px)",
-  Silber: "linear-gradient(150deg,#727b8a,#1d222c 55%,#454d5b)",
+  Nebula: glow("#12365a", "#1b4468"), Schwarz: "#000",
+  Rot: glow("#4a0a10", "#7a0f16"), Lila: glow("#2a1350", "#48207a"),
+  Grün: glow("#063a28", "#0a5238"), Gold: glow("#3d2a05", "#5c4108"),
+  Carbon: "repeating-linear-gradient(45deg,#08080a 0 4px,#191a1e 4px 8px)",
+  Silber: "linear-gradient(150deg,#6b7382,#1a1f29 55%,#3f4754)",
 };
 
+// Name, Tempo, Akzent, Range-Kasten, Hintergrund
+const PRESETS = [
+  ["Nebula","#ffffff","#6fd3f5","#2b46d6","Nebula"],
+  ["Werk","#f4ffc4","#ffffff","#ff3326","Schwarz"],
+  ["Kasai","#ffffff","#ff3326","#c4121c","Rot"],
+  ["Ice","#6fd3f5","#6fd3f5","#0e6a96","Nebula"],
+  ["Violet","#ffffff","#b79cff","#6d38d9","Lila"],
+  ["Toxic","#b5ff45","#b5ff45","#2f7d12","Grün"],
+  ["Gold","#ffd60a","#ffd60a","#8a6200","Gold"],
+  ["Stealth","#c0c7d1","#8a8f98","#2b2f36","Carbon"],
+  ["Silber","#ffffff","#ffffff","#59616e","Silber"],
+  ["Orange","#ffffff","#ff9f1c","#d95a00","Schwarz"],
+  ["Pink","#ffffff","#ff7ad9","#c0268f","Lila"],
+  ["Mint","#ffffff","#5cf2d6","#007d6c","Grün"],
+  ["Ocean","#ffffff","#1e90ff","#0a4fb0","Schwarz"],
+  ["Blood","#ff3326","#ff3326","#7a0a10","Carbon"],
+  ["Ghost","#ffffff","#ffffff","#3a3f4a","Schwarz"],
+  ["Rainbow","rainbow","rainbow","rainbow","Schwarz"],
+];
+
+const fromPreset = ([, speed, accent, box, bg]) => ({
+  bg,
+  color: { speed, unit: accent, clock: "#ffffff", battery: box, trip: "#ffffff",
+    light: "#22c55e", left: "#22c55e", right: "#22c55e", cruise: "#1e90ff",
+    eco: "#22c55e", bt: "#1e90ff" },
+});
+
 const DEF = {
-  color: { speed:"#f4ffc4", clock:"#ffffff", battery:"#ff3326", trip:"#ffffff", light:"#22e06b",
-    left:"#22e06b", right:"#22e06b", cruise:"#1e90ff", eco:"#22e06b", bt:"#1e90ff" },
-  on: { speed:true, clock:true, battery:true, trip:true, light:true,
+  ...fromPreset(PRESETS[0]),
+  on: { speed:true, unit:true, clock:true, battery:true, trip:true, light:true,
     left:false, right:false, cruise:false, eco:false, bt:false },
-  bg: "Schwarz", photo: "", boot: "",
+  photo: "", boot: "",
 };
 
 const merge = (d) => ({ ...DEF, ...d,
   color: { ...DEF.color, ...d?.color }, on: { ...DEF.on, ...d?.on } });
 
 const load = () => {
-  try { return merge(JSON.parse(localStorage.getItem("aeronix-g3"))); }
+  try { return merge(JSON.parse(localStorage.getItem("aeronix-g3-v2"))); }
   catch { return DEF; }
 };
 
@@ -35,65 +66,58 @@ const paint = (c) =>
   c === "rainbow" ? "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" : c;
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap');
-body{margin:0;background:#07090e}
-.ax{max-width:440px;margin:auto;padding:0 14px 40px;color:#fff;font-family:Figtree,system-ui,sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+body{margin:0;background:#05070c}
+.ax{max-width:430px;margin:auto;padding:0 12px 40px;color:#fff;font-family:Outfit,system-ui,sans-serif}
 .ax *{box-sizing:border-box}
-.ax-head{padding:22px 2px 12px}
-.ax-head b{display:block;font-size:26px;font-weight:800;letter-spacing:6px}
-.ax-head span{font-size:11px;letter-spacing:3px;color:#5fb8ff}
-.ax-stage{position:sticky;top:0;z-index:5;padding:8px 0 12px;background:#07090ef2}
-.ax-device{zoom:.8;width:308px;height:470px;margin:auto;padding:14px;border-radius:58px 58px 150px 150px;background:linear-gradient(160deg,#4a505a,#15181d 22%,#0b0d10 80%,#31363f);box-shadow:0 18px 40px #000}
-.ax-glass{position:relative;height:100%;border-radius:46px 46px 138px 138px;background:linear-gradient(165deg,#161b24,#000 30%);display:flex;flex-direction:column;align-items:center;padding-top:26px}
-.ax-tft{position:relative;width:246px;height:336px;overflow:hidden;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center}
-.ax-top{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:700;line-height:1}
-.ax-blink{position:absolute;top:10px;font-size:24px;animation:ax-b 1s steps(2) infinite}
-.ax-modes{display:flex;align-items:center;gap:11px;margin-top:6px;font-size:21px;font-weight:800;line-height:1}
-.ax-cc{font-size:13px;width:23px;height:23px;border:2.5px solid;border-radius:50%;display:grid;place-items:center}
-.ax-speed{font-size:132px;font-weight:700;line-height:1;letter-spacing:-6px;margin-top:2px}
-.ax-unit{font-size:15px;font-weight:700;margin:-6px 0 8px}
-.ax-info{width:100%;background:#303236e6;border-radius:13px}
-.ax-odo{display:flex;justify-content:space-between;padding:5px 12px;font-size:15px;font-weight:700}
-.ax-range{padding:7px 12px 8px;border-radius:13px;background:currentColor}
-.ax-range div{color:#fff}
-.ax-line{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;line-height:1.7}
-.ax-line strong{font-size:42px;font-weight:500;line-height:1}
-.ax-bars{display:flex;gap:3px;margin-top:3px}
-.ax-bars i{flex:1;height:4px;border-radius:2px;background:#fff}
-.ax-brand{margin-top:auto;font-size:15px;font-weight:800;letter-spacing:3px}
-.ax-btnround{width:58px;height:58px;margin:auto;border-radius:50%;background:#1a1d23;border:1px solid #ffffff18;display:grid;place-items:center;color:#777;font-weight:800;font-size:22px}
-.ax-boot{position:absolute;inset:0;background:#000;display:grid;place-items:center;font-size:28px;font-weight:800;letter-spacing:5px}
-.ax-boot img{width:70%;aspect-ratio:1;object-fit:cover}
-.ax-title{margin:22px 4px 8px;font-size:11px;font-weight:800;letter-spacing:3px;color:#7d8899}
-.ax-card{margin-bottom:8px;border-radius:18px;background:linear-gradient(150deg,#161d2a,#0f131c);border:1px solid #ffffff12}
-.ax-pad{padding:14px}
-.ax-card summary{display:flex;align-items:center;gap:12px;padding:15px;font-weight:700;list-style:none;cursor:pointer}
-.ax-card summary::-webkit-details-marker{display:none}
-.ax-dot{width:22px;height:22px;border-radius:50%;border:2px solid #ffffff40}
-.ax-card summary input{margin-left:auto;width:22px;height:22px;accent-color:#1e90ff}
-.ax-sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:0 14px 16px}
-.ax-sw button{aspect-ratio:1;border-radius:50%;border:2px solid #ffffff25;padding:0}
-.ax-sw button.sel{border:4px solid #fff;box-shadow:0 0 12px #ffffff80}
-.ax-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ax-btn{display:block;width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff1c;background:#1a2231;color:#fff;font:700 13px Figtree,system-ui;text-align:center}
-.ax-btn.sel{border-color:#5fb8ff;box-shadow:0 0 14px #1e90ff60}
-.ax-card input[type=range]{width:100%;margin:8px 0 14px}
+.ax h1{margin:18px 2px 12px;font-size:28px;font-weight:700}
+.ax h1 small{font-size:11px;letter-spacing:3px;color:#6fd3f5;margin-left:10px}
+.ax-panel{margin-bottom:10px;padding:12px;border-radius:24px;background:#ffffff0a;border:1px solid #ffffff16}
+.ax-panel h2{margin:0 0 10px;font-size:16px;font-weight:600}
+.ax-device{width:250px;margin:4px auto 12px;padding:16px 16px 14px;border-radius:38px;background:linear-gradient(160deg,#2c2f37,#17181d);border:1px solid #ffffff20;box-shadow:0 14px 30px #000a}
+.ax-glass{padding:7px 7px 18px;border-radius:24px;background:#000}
+.ax-tft{position:relative;height:272px;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:8px 5px 5px}
+.ax-knob{width:32px;height:32px;margin:12px auto 0;border-radius:50%;background:radial-gradient(circle at 40% 30%,#444853,#1b1c22);border:1px solid #ffffff22}
+.ax-top{display:flex;align-items:center;gap:5px;font-size:17px;font-weight:600;line-height:1}
+.ax-modes{display:flex;align-items:center;gap:9px;margin-top:4px;font-size:19px;font-weight:700;line-height:1}
+.ax-cc{font-size:11px;width:19px;height:19px;border:2px solid;border-radius:50%;display:grid;place-items:center}
+.ax-blink{position:absolute;top:8px;font-size:19px;animation:ax-b 1s steps(2) infinite}
+.ax-speed{font-size:112px;font-weight:700;line-height:.92;margin-top:4px;font-variant-numeric:tabular-nums}
+.ax-unit{font-size:14px;font-weight:600;line-height:1;margin:2px 0 7px}
+.ax-info{width:100%;border-radius:11px;background:#ffffff14}
+.ax-odo{display:flex;justify-content:space-between;padding:4px 10px;font-size:13px;font-weight:600}
+.ax-range{display:flex;justify-content:space-between;align-items:flex-end;margin:0 3px 3px;padding:6px 9px;border-radius:10px;background:currentColor}
+.ax-range div{color:var(--ink);font-size:12px;font-weight:600}
+.ax-range span{display:block;margin-bottom:10px}
+.ax-range strong{font-size:38px;font-weight:400;line-height:.85}
+.ax-brand{margin-top:auto;font-size:11px;font-weight:800;font-style:italic;letter-spacing:2px}
+.ax-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:30px;background:#00000055;border:1px solid #ffffff12}
+.ax button{font-family:inherit;color:#fff;cursor:pointer}
+.ax-seg button{padding:9px;border:0;border-radius:24px;background:none;font-size:13px;font-weight:600}
+.ax-seg button.sel{background:linear-gradient(#ffffff3a,#ffffff18)}
+.ax-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.ax-preset{padding:5px 5px 6px;border-radius:14px;border:1px solid #ffffff14;background:#ffffff08;font-size:11px}
+.ax-preset.sel{border-color:#6fd3f5;background:#6fd3f522}
+.ax-mini{height:58px;margin-bottom:4px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:700;line-height:1}
+.ax-mini i{width:70%;height:9px;margin-top:5px;border-radius:3px}
+.ax details{border-top:1px solid #ffffff12}
+.ax summary{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;font-weight:500;list-style:none}
+.ax summary::-webkit-details-marker{display:none}
+.ax-dot{width:18px;height:18px;border-radius:50%;border:1px solid #ffffff50}
+.ax summary input{margin-left:auto;width:20px;height:20px;accent-color:#1e90ff}
+.ax-sw{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;padding:2px 2px 12px}
+.ax-sw button{aspect-ratio:1;padding:0;border-radius:50%;border:1px solid #ffffff30}
+.ax-sw button.sel{border:3px solid #fff}
+.ax-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ax-two{grid-template-columns:1fr 1fr}
+.ax-btn{display:block;padding:10px 4px;border-radius:12px;border:1px solid #ffffff1a;background:#ffffff0c;font-size:12px;font-weight:600;text-align:center}
+.ax-btn.sel{border-color:#6fd3f5}
+.ax-panel input[type=range]{width:100%;margin:6px 0}
 .ax-rb{color:#ff1f3d!important;animation:ax-h 4s linear infinite}
 .ax-blink.ax-rb{animation:ax-h 4s linear infinite,ax-b 1s steps(2) infinite}
 @keyframes ax-h{to{filter:hue-rotate(360deg)}}
 @keyframes ax-b{50%{opacity:.1}}
 `;
-
-function Swatches({ value, onPick }) {
-  return (
-    <div className="ax-sw">
-      {COLORS.map((c) => (
-        <button key={c} aria-label={c} className={value === c ? "sel" : ""}
-          style={{ background: paint(c) }} onClick={() => onPick(c)} />
-      ))}
-    </div>
-  );
-}
 
 function Upload({ label, onChange, accept = "image/*" }) {
   return (
@@ -106,10 +130,10 @@ function Upload({ label, onChange, accept = "image/*" }) {
 
 export default function App() {
   const [cfg, setCfg] = useState(load);
+  const [view, setView] = useState("Fahren");
   const [speed, setSpeed] = useState(0);
   const [battery, setBattery] = useState(87);
   const [demo, setDemo] = useState(false);
-  const [booting, setBooting] = useState(false);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -124,7 +148,7 @@ export default function App() {
   }, [demo]);
 
   useEffect(() => {
-    try { localStorage.setItem("aeronix-g3", JSON.stringify(cfg)); } catch {}
+    try { localStorage.setItem("aeronix-g3-v2", JSON.stringify(cfg)); } catch {}
   }, [cfg]);
 
   const set = (key, value) => setCfg((o) => ({ ...o, [key]: value }));
@@ -140,15 +164,12 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => set(key, reader.result);
+    reader.onload = () => {
+      set(key, reader.result);
+      if (key === "boot") setView("Startlogo");
+    };
     reader.readAsDataURL(file);
     e.target.value = "";
-  };
-
-  const testBoot = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setBooting(true);
-    setTimeout(() => setBooting(false), 2500);
   };
 
   const exportCfg = () => {
@@ -168,134 +189,150 @@ export default function App() {
     catch { alert("Ungültige Datei."); }
   };
 
+  const time = now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const ink = LIGHT.includes(cfg.color.battery) ? "#10131a" : "#ffffff";
+  const screenBg = view === "Startlogo" ? "#000"
+    : cfg.photo ? `url("${cfg.photo}") center/cover` : BGS[cfg.bg];
+
   return (
     <div className="ax">
       <style>{css}</style>
-      <header className="ax-head">
-        <b>AERONIX</b>
-        <span>G3 MAX · DISPLAY STUDIO</span>
-      </header>
+      <h1>AERONIX<small>G3 MAX</small></h1>
 
-      <div className="ax-stage">
+      <div className="ax-panel">
         <div className="ax-device">
           <div className="ax-glass">
-            <div className="ax-tft" style={{
-              background: cfg.photo ? `url("${cfg.photo}") center/cover` : BGS[cfg.bg],
-            }}>
-              <span {...look("left", "ax-blink")}
-                style={{ ...look("left").style, left: 10 }}>◀</span>
-              <span {...look("right", "ax-blink")}
-                style={{ ...look("right").style, right: 10 }}>▶</span>
-
-              <div className="ax-top">
-                <svg {...look("light")} width="26" height="19" viewBox="0 0 26 19"
-                  fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M13 2h3c11 0 11 15 0 15h-3z" />
-                  <path d="M2 4l7 2M2 8l7 2M2 12l7 2M2 16l7 2" />
-                </svg>
-                <span {...look("clock")}>
-                  {now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
-                </span>
-              </div>
-
-              <div className="ax-modes">
-                {cfg.on.bt && <span {...look("bt")}>ᛒ</span>}
-                {cfg.on.eco && <span {...look("eco")}>ECO</span>}
-                <span style={{ color: "#8d9079" }}>D</span>
-                <span style={{ color: "#ff3b1f" }}>S</span>
-                {cfg.on.cruise && <span {...look("cruise", "ax-cc")}>C</span>}
-              </div>
-
-              <div {...look("speed", "ax-speed")}>{speed}</div>
-              <div {...look("speed", "ax-unit")}>km/h</div>
-
-              <div className="ax-info">
-                <div {...look("trip", "ax-odo")}>
-                  <span>ODO</span><span>484km</span>
-                </div>
-                <div {...look("battery", "ax-range")}>
-                  <div className="ax-line">
-                    <div>RANGE<br />⚡ {battery}%</div>
-                    <div><strong>{(battery * 35.9 / 87).toFixed(1)}</strong>km</div>
+            <div className="ax-tft" style={{ background: screenBg }}>
+              {view === "Fahren" && (
+                <>
+                  <span {...look("left", "ax-blink")}
+                    style={{ ...look("left").style, left: 8 }}>◀</span>
+                  <span {...look("right", "ax-blink")}
+                    style={{ ...look("right").style, right: 8 }}>▶</span>
+                  <div className="ax-top">
+                    <svg {...look("light")} width="22" height="16" viewBox="0 0 26 19"
+                      fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M13 2h3c11 0 11 15 0 15h-3z" />
+                      <path d="M2 4l7 2M2 8l7 2M2 12l7 2M2 16l7 2" />
+                    </svg>
+                    <span {...look("clock")}>{time}</span>
                   </div>
-                  <div className="ax-bars">
-                    {Array.from({ length: 10 }, (_, i) => (
-                      <i key={i} style={{ opacity: i < Math.ceil(battery / 10) ? 1 : 0.3 }} />
-                    ))}
+                  <div className="ax-modes">
+                    {cfg.on.bt && <span {...look("bt")}>ᛒ</span>}
+                    {cfg.on.eco && <span {...look("eco")}>E</span>}
+                    <span style={{ color: "#6d717a" }}>D</span>
+                    <span style={{ color: "#ff3326" }}>S</span>
+                    {cfg.on.cruise && <span {...look("cruise", "ax-cc")}>C</span>}
                   </div>
-                </div>
-              </div>
-
-              <div className="ax-brand">AERONIX</div>
-
-              {booting && (
-                <div className="ax-boot">
-                  {cfg.boot ? <img src={cfg.boot} alt="" /> : "AERONIX"}
-                </div>
+                  <div {...look("speed", "ax-speed")}>{speed}</div>
+                  <div {...look("unit", "ax-unit")}>km/h</div>
+                  <div className="ax-info">
+                    <div {...look("trip", "ax-odo")}><span>ODO</span><span>484km</span></div>
+                    <div {...look("battery", "ax-range")}
+                      style={{ ...look("battery").style, "--ink": ink }}>
+                      <div><span>RANGE</span>⚡ {battery}%</div>
+                      <div><strong>{(battery * 35.9 / 87).toFixed(1)}</strong> km</div>
+                    </div>
+                  </div>
+                </>
               )}
+              {view === "Parken" && (
+                <>
+                  <div {...look("clock", "ax-top")}>{time}</div>
+                  <div {...look("speed", "ax-speed")} style={{ ...look("speed").style, fontSize: 76, marginTop: 55 }}>
+                    {battery}%
+                  </div>
+                  <div {...look("unit", "ax-unit")}>AKKU</div>
+                </>
+              )}
+              {view === "Startlogo" && (cfg.boot ? (
+                <img src={cfg.boot} alt="" style={{
+                  width: "75%", aspectRatio: 1, objectFit: "cover", margin: "auto" }} />
+              ) : (
+                <div className="ax-brand" style={{ margin: "auto", fontSize: 24 }}>AERONIX</div>
+              ))}
+              {view !== "Startlogo" && <div className="ax-brand">AERONIX</div>}
             </div>
-            <div className="ax-btnround">A</div>
           </div>
+          <div className="ax-knob" />
+        </div>
+        <div className="ax-seg">
+          {["Fahren", "Parken", "Startlogo"].map((v) => (
+            <button key={v} className={view === v ? "sel" : ""} onClick={() => setView(v)}>{v}</button>
+          ))}
         </div>
       </div>
 
-      <div className="ax-title">ALLES AUF EINMAL FÄRBEN</div>
-      <div className="ax-card" style={{ paddingTop: 14 }}>
-        <Swatches onPick={(c) =>
-          set("color", Object.fromEntries(PARTS.map(([id]) => [id, c])))} />
+      <div className="ax-panel">
+        <h2>Design</h2>
+        <div className="ax-presets">
+          {PRESETS.map((p) => {
+            const [name, s, , box, bg] = p;
+            const active = cfg.color.speed === s && cfg.color.battery === box && cfg.bg === bg;
+            return (
+              <button key={name} className={`ax-preset ${active ? "sel" : ""}`}
+                onClick={() => setCfg((o) => ({ ...o, ...fromPreset(p), photo: o.photo }))}>
+                <div className="ax-mini" style={{ background: BGS[bg] }}>
+                  <span style={{ color: s === "rainbow" ? "#ff4fd8" : s }}>25</span>
+                  <i style={{ background: paint(box) }} />
+                </div>
+                {name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="ax-title">EINZELNE ANZEIGEN</div>
-      {PARTS.map(([id, name]) => (
-        <details className="ax-card" key={id}>
-          <summary>
-            <span className="ax-dot" style={{ background: paint(cfg.color[id]) }} />
-            {name}
-            <input type="checkbox" checked={cfg.on[id]}
-              onChange={(e) => setPart("on", id, e.target.checked)} />
-          </summary>
-          <Swatches value={cfg.color[id]} onPick={(c) => setPart("color", id, c)} />
-        </details>
-      ))}
-
-      <div className="ax-title">HINTERGRUND</div>
-      <div className="ax-grid">
-        {Object.keys(BGS).map((name) => (
-          <button key={name} className={`ax-btn ${!cfg.photo && cfg.bg === name ? "sel" : ""}`}
-            onClick={() => setCfg((o) => ({ ...o, bg: name, photo: "" }))}>
-            {name}
-          </button>
+      <div className="ax-panel">
+        <h2>Farben einzeln</h2>
+        {PARTS.map(([id, name]) => (
+          <details key={id}>
+            <summary>
+              <span className="ax-dot" style={{ background: paint(cfg.color[id]) }} />
+              {name}
+              <input type="checkbox" checked={cfg.on[id]}
+                onChange={(e) => setPart("on", id, e.target.checked)} />
+            </summary>
+            <div className="ax-sw">
+              {COLORS.map((c) => (
+                <button key={c} aria-label={c} className={cfg.color[id] === c ? "sel" : ""}
+                  style={{ background: paint(c) }} onClick={() => setPart("color", id, c)} />
+              ))}
+            </div>
+          </details>
         ))}
       </div>
-      <div style={{ marginTop: 8 }}>
-        <Upload label="Eigenes Foto wählen" onChange={pickImage("photo")} />
+
+      <div className="ax-panel">
+        <h2>Hintergrund & Startbild</h2>
+        <div className="ax-grid">
+          {Object.keys(BGS).map((name) => (
+            <button key={name} className={`ax-btn ${!cfg.photo && cfg.bg === name ? "sel" : ""}`}
+              onClick={() => setCfg((o) => ({ ...o, bg: name, photo: "" }))}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="ax-grid ax-two" style={{ marginTop: 8 }}>
+          <Upload label="Hintergrundfoto" onChange={pickImage("photo")} />
+          <Upload label="Startfoto" onChange={pickImage("boot")} />
+        </div>
       </div>
 
-      <div className="ax-title">STARTBILDSCHIRM</div>
-      <div className="ax-grid">
-        <Upload label="Startfoto wählen" onChange={pickImage("boot")} />
-        <button className="ax-btn" onClick={testBoot}>Testen</button>
-      </div>
-
-      <div className="ax-title">TESTFAHRT</div>
-      <div className="ax-card ax-pad">
-        Tempo {speed} km/h
+      <div className="ax-panel">
+        <h2>Test: {speed} km/h · {battery}%</h2>
         <input type="range" max="99" value={speed} onChange={(e) => setSpeed(+e.target.value)} />
-        Akku {battery}%
         <input type="range" max="100" value={battery} onChange={(e) => setBattery(+e.target.value)} />
-        <button className="ax-btn" onClick={() => setDemo(!demo)}>
-          {demo ? "■ Demofahrt stoppen" : "▶ Demofahrt starten"}
-        </button>
+        <div className="ax-grid ax-two">
+          <button className="ax-btn" onClick={() => { setView("Fahren"); setDemo(!demo); }}>
+            {demo ? "Stoppen" : "Demofahrt"}
+          </button>
+          <button className="ax-btn" onClick={() => setCfg(DEF)}>Zurücksetzen</button>
+          <button className="ax-btn" onClick={exportCfg}>Herunterladen</button>
+          <Upload label="Importieren" onChange={importCfg} accept=".json,application/json" />
+        </div>
       </div>
 
-      <div className="ax-title">DEIN DESIGN</div>
-      <div className="ax-grid">
-        <button className="ax-btn" onClick={exportCfg}>Herunterladen</button>
-        <Upload label="Importieren" onChange={importCfg} accept=".json,application/json" />
-      </div>
-      <button className="ax-btn" style={{ marginTop: 8 }} onClick={() => setCfg(DEF)}>
-        Zurücksetzen
-      </button>
       <p style={{ fontSize: 11, color: "#6b7587", textAlign: "center" }}>
         Nur Vorschau, es wird nichts an den Roller übertragen.
       </p>
