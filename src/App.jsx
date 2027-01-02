@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import "./styles.css";
 
-const COLORS = ["#ffffff","#c0c7d1","#ff1f3d","#ff5a1f","#ff9f1c","#ffd60a",
-  "#b5ff45","#22e06b","#00e0b8","#22d3ee","#1e90ff","#3b5bff",
+const COLORS = ["#ffffff","#c0c7d1","#ff3b1f","#ff1f3d","#ff9f1c","#ffd60a",
+  "#f4ffc4","#22e06b","#00e0b8","#22d3ee","#1e90ff","#3b5bff",
   "#8b5cf6","#d946ef","#ff4fa3","#8a8f98","rainbow"];
 
-const PARTS = [["speed","km/h Anzeige"],["clock","Uhrzeit"],["battery","Akkubalken & Prozent"],
+const PARTS = [["speed","km/h Anzeige"],["clock","Uhrzeit"],["battery","Akku & Range-Kasten"],
   ["left","Linker Blinker"],["right","Rechter Blinker"],["cruise","Tempomat"],
-  ["eco","ECO"],["light","Licht"],["bt","Bluetooth"],["trip","Kilometer"]];
+  ["eco","ECO"],["light","Licht"],["bt","Bluetooth"],["trip","ODO"]];
 
 const BGS = {
   Schwarz: "#000",
@@ -17,10 +17,10 @@ const BGS = {
 };
 
 const DEF = {
-  color: { speed:"#ffffff", clock:"#ffffff", battery:"#22e06b", left:"#22e06b", right:"#22e06b",
-    cruise:"#1e90ff", eco:"#22e06b", light:"#1e90ff", bt:"#1e90ff", trip:"#c0c7d1" },
+  color: { speed:"#f4ffc4", clock:"#ffffff", battery:"#ff3b1f", left:"#22e06b", right:"#22e06b",
+    cruise:"#1e90ff", eco:"#22e06b", light:"#22e06b", bt:"#1e90ff", trip:"#ffffff" },
   on: { speed:true, clock:true, battery:true, left:false, right:false,
-    cruise:false, eco:false, light:false, bt:false, trip:true },
+    cruise:false, eco:false, light:true, bt:false, trip:true },
   bg: "Schwarz", photo: "", boot: "",
 };
 
@@ -49,8 +49,8 @@ function Upload({ label, onChange, accept = "image/*" }) {
 
 export default function App() {
   const [cfg, setCfg] = useState(DEF);
-  const [speed, setSpeed] = useState(20);
-  const [battery, setBattery] = useState(76);
+  const [speed, setSpeed] = useState(0);
+  const [battery, setBattery] = useState(87);
   const [demo, setDemo] = useState(false);
   const [booting, setBooting] = useState(false);
   const [now, setNow] = useState(new Date());
@@ -112,8 +112,6 @@ export default function App() {
     }
   };
 
-  const ring = look("speed", "ring");
-
   return (
     <div className="app">
       <h2>AERONIX · G3 MAX</h2>
@@ -123,30 +121,41 @@ export default function App() {
           background: cfg.photo ? `url("${cfg.photo}") center/cover` : BGS[cfg.bg],
         }}>
           <div className="row">
-            <span {...look("light")}>☼ LICHT</span>
-            <b {...look("clock")}>
-              {now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
-            </b>
-            <span {...look("bt")}>ᛒ BT</span>
-          </div>
-          <div className="row">
             <span {...look("left", "bl")}>◀</span>
-            <span {...look("eco")}>ECO</span>
-            <span {...look("cruise", "cc")}>C</span>
+            <div className="head">
+              <span {...look("light")}>≡D</span>
+              <b {...look("clock")}>
+                {now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
+              </b>
+            </div>
             <span {...look("right", "bl")}>▶</span>
           </div>
-          <div className={ring.className} style={{ ...ring.style, "--p": (speed / 99) * 100 }}>
-            <div><b>{speed}</b>km/h</div>
+          <div className="modes">
+            <span {...look("bt")}>ᛒ</span>
+            <span {...look("eco")}>ECO</span>
+            <span style={{ color: "#8a8f98" }}>D</span>
+            <span style={{ color: "#ff3b1f" }}>S</span>
+            <span {...look("cruise", "cc")}>C</span>
           </div>
-          <div {...look("battery")}>
-            <b>{battery}%</b>
-            <div className="bars">
-              {Array.from({ length: 10 }, (_, i) => (
-                <i key={i} className={i < Math.ceil(battery / 10) ? "" : "empty"} />
-              ))}
+          <div {...look("speed", "big")}>{speed}</div>
+          <div className="unit">km/h</div>
+          <div className="info">
+            <div className="row odo" style={look("trip").style}>
+              <span>ODO</span><span>484km</span>
+            </div>
+            <div {...look("battery", "range")}>
+              <div className="row">
+                <div>RANGE<br />⚡ {battery}%</div>
+                <div><b>{(battery * 35.9 / 87).toFixed(1)}</b>km</div>
+              </div>
+              <div className="bars">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <i key={i} className={i < Math.ceil(battery / 10) ? "" : "empty"} />
+                ))}
+              </div>
             </div>
           </div>
-          <div {...look("trip")}>ODO 1284 km</div>
+          <div className="unit">AERONIX</div>
           {booting && (
             <div className="boot">
               {cfg.boot ? <img src={cfg.boot} alt="" /> : <h1>AERONIX</h1>}
