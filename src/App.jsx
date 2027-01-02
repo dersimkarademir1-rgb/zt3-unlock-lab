@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import "./styles.css";
 
 const COLORS = ["#ffffff","#c0c7d1","#ff1f3d","#ff5a1f","#ff9f1c","#ffd60a",
   "#b5ff45","#22e06b","#00e0b8","#22d3ee","#1e90ff","#3b5bff",
@@ -23,33 +24,6 @@ const DEF = {
   bg: "Schwarz", photo: "", boot: "",
 };
 
-const css = `
-*{box-sizing:border-box}
-body{margin:0;background:#07090d;color:#fff;font-family:system-ui,sans-serif}
-.app{max-width:460px;margin:auto;padding:14px}
-.top{position:sticky;top:0;z-index:3;background:#07090d;padding:8px 0}
-.screen{position:relative;height:340px;border-radius:34px;border:9px solid #252a33;overflow:hidden;padding:16px;display:flex;flex-direction:column;justify-content:space-between;background-size:cover;background-position:center}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.speed{text-align:center;font-size:112px;font-weight:800;line-height:1}
-.bars{display:flex;gap:4px;margin-top:5px}
-.bars i{flex:1;height:12px;border-radius:3px;background:currentColor}
-.bars i.empty{opacity:.18}
-.bl{font-size:30px;animation:blink 1s steps(2) infinite}
-.cc{font-weight:900;border:3px solid;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
-.rb{color:#ff1f3d!important;animation:hue 3s linear infinite}
-.bl.rb{animation:hue 3s linear infinite,blink 1s steps(2) infinite}
-@keyframes hue{to{filter:hue-rotate(360deg)}}
-@keyframes blink{50%{opacity:.1}}
-.boot{position:absolute;inset:0;background:#000;display:grid;place-items:center}
-.boot img{width:70%;aspect-ratio:1;object-fit:cover}
-.card{background:#121722;border-radius:18px;padding:14px;margin-top:10px}
-.sw{display:flex;gap:9px;overflow-x:auto;padding:10px 2px 2px}
-.sw button{flex:0 0 32px;height:32px;border-radius:50%;border:2px solid #ffffff30}
-.sw button.sel{border:4px solid #fff}
-.btn{display:block;width:100%;margin-top:8px;padding:13px;border:1px solid #ffffff25;border-radius:14px;background:#1a2130;color:#fff;font:700 13px system-ui;text-align:center}
-input[type=range]{width:100%}
-`;
-
 const paint = (c) =>
   c === "rainbow" ? "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" : c;
 
@@ -61,6 +35,15 @@ function Swatches({ value, onPick }) {
           style={{ background: paint(c) }} onClick={() => onPick(c)} />
       ))}
     </div>
+  );
+}
+
+function Upload({ label, onChange, accept = "image/*" }) {
+  return (
+    <label className="btn">
+      {label}
+      <input type="file" accept={accept} hidden onChange={onChange} />
+    </label>
   );
 }
 
@@ -89,10 +72,7 @@ export default function App() {
 
   const look = (id, extra = "") => ({
     className: `${extra} ${cfg.color[id] === "rainbow" ? "rb" : ""}`,
-    style: {
-      color: cfg.color[id],
-      visibility: cfg.on[id] ? "visible" : "hidden",
-    },
+    style: { color: cfg.color[id], visibility: cfg.on[id] ? "visible" : "hidden" },
   });
 
   const pickImage = (key) => (e) => {
@@ -124,31 +104,23 @@ export default function App() {
     if (!file) return;
     try {
       const d = JSON.parse(await file.text());
-      setCfg({
-        ...DEF, ...d,
+      setCfg({ ...DEF, ...d,
         color: { ...DEF.color, ...d.color },
-        on: { ...DEF.on, ...d.on },
-      });
+        on: { ...DEF.on, ...d.on } });
     } catch {
       alert("Ungültige Datei.");
     }
   };
 
-  const upload = (label, onChange, accept = "image/*") => (
-    <label className="btn">
-      {label}
-      <input type="file" accept={accept} hidden onChange={onChange} />
-    </label>
-  );
+  const ring = look("speed", "ring");
 
   return (
     <div className="app">
-      <style>{css}</style>
       <h2>AERONIX · G3 MAX</h2>
 
       <div className="top">
         <div className="screen" style={{
-          background: cfg.photo ? `url(${cfg.photo}) center/cover` : BGS[cfg.bg],
+          background: cfg.photo ? `url("${cfg.photo}") center/cover` : BGS[cfg.bg],
         }}>
           <div className="row">
             <span {...look("light")}>☼ LICHT</span>
@@ -163,8 +135,9 @@ export default function App() {
             <span {...look("cruise", "cc")}>C</span>
             <span {...look("right", "bl")}>▶</span>
           </div>
-          <div {...look("speed", "speed")}>{speed}</div>
-          <div style={{ textAlign: "center" }}>km/h</div>
+          <div className={ring.className} style={{ ...ring.style, "--p": (speed / 99) * 100 }}>
+            <div><b>{speed}</b>km/h</div>
+          </div>
           <div {...look("battery")}>
             <b>{battery}%</b>
             <div className="bars">
@@ -207,22 +180,20 @@ export default function App() {
             {name}
           </button>
         ))}
-        {upload("Eigenes Hintergrundfoto", pickImage("photo"))}
+        <Upload label="Eigenes Hintergrundfoto" onChange={pickImage("photo")} />
       </div>
 
       <div className="card">
         <b>Startbildschirm</b>
-        {upload("Startfoto wählen", pickImage("boot"))}
+        <Upload label="Startfoto wählen" onChange={pickImage("boot")} />
         <button className="btn" onClick={testBoot}>Startbildschirm testen</button>
         <button className="btn" onClick={() => set("boot", "")}>Startfoto entfernen</button>
       </div>
 
       <div className="card">
         <b>Test: Tempo {speed} · Akku {battery}%</b>
-        <input type="range" max="99" value={speed}
-          onChange={(e) => setSpeed(+e.target.value)} />
-        <input type="range" max="100" value={battery}
-          onChange={(e) => setBattery(+e.target.value)} />
+        <input type="range" max="99" value={speed} onChange={(e) => setSpeed(+e.target.value)} />
+        <input type="range" max="100" value={battery} onChange={(e) => setBattery(+e.target.value)} />
         <button className="btn" onClick={() => setDemo(!demo)}>
           {demo ? "Demofahrt stoppen" : "Demofahrt starten"}
         </button>
@@ -230,7 +201,7 @@ export default function App() {
 
       <div className="card">
         <button className="btn" onClick={exportCfg}>Design herunterladen</button>
-        {upload("Design importieren", importCfg, ".json,application/json")}
+        <Upload label="Design importieren" onChange={importCfg} accept=".json,application/json" />
         <button className="btn" onClick={() => setCfg(DEF)}>Zurücksetzen</button>
       </div>
 
